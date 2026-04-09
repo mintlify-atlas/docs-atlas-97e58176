@@ -1,0 +1,268 @@
+---
+title: "Gauge Charts"
+description: "Three gauge types for visualizing scalar values: RadzenArcGauge (arc/progress style), RadzenRadialGauge (traditional dial), and RadzenLinearGauge (horizontal or vertical bar)."
+---
+
+Radzen provides three distinct gauge components. Each uses a scale child component to define the range, ticks, and pointer/fill values.
+
+## Arc gauge
+
+`RadzenArcGauge` draws a partial arc that fills proportionally to the current value. It is well suited for dashboards showing percentage completion or a single KPI.
+
+```razor
+<RadzenArcGauge Style="width:300px; height:180px">
+    <RadzenArcGaugeScale Min="0" Max="100" Step="20"
+                         StartAngle="-90" EndAngle="90">
+        <RadzenArcGaugeScaleValue Value="@score" ShowValue="true" />
+    </RadzenArcGaugeScale>
+</RadzenArcGauge>
+
+@code {
+    double score = 72;
+}
+```
+
+### Multiple values on one scale
+
+```razor
+<RadzenArcGauge Style="width:300px; height:180px">
+    <RadzenArcGaugeScale Min="0" Max="100">
+        <RadzenArcGaugeScaleValue Value="@actual" Label="Actual" />
+        <RadzenArcGaugeScaleValue Value="@target" Label="Target" />
+    </RadzenArcGaugeScale>
+</RadzenArcGauge>
+```
+
+### Arc gauge scale parameters
+
+<ParamField path="Min" type="double" default="0">
+  Minimum value of the scale.
+</ParamField>
+
+<ParamField path="Max" type="double" default="100">
+  Maximum value of the scale.
+</ParamField>
+
+<ParamField path="Step" type="double" default="20">
+  Interval between major tick marks.
+</ParamField>
+
+<ParamField path="StartAngle" type="double" default="-90">
+  Angle in degrees where the arc begins. `-90` is the left end of a semicircle.
+</ParamField>
+
+<ParamField path="EndAngle" type="double" default="90">
+  Angle in degrees where the arc ends. `90` is the right end of a semicircle.
+</ParamField>
+
+<ParamField path="Height" type="double" default="0.2">
+  Thickness of the arc as a fraction of the gauge radius.
+</ParamField>
+
+<ParamField path="Radius" type="double" default="1">
+  Radius of the scale as a fraction of the available space.
+</ParamField>
+
+<ParamField path="TickPosition" type="GaugeTickPosition" default="None">
+  Where ticks are drawn relative to the arc: `None`, `Inside`, or `Outside`.
+</ParamField>
+
+<ParamField path="Fill" type="string">
+  Background color of the unfilled portion of the arc.
+</ParamField>
+
+<ParamField path="Formatter" type="Func<double, string>">
+  Custom function for formatting the value label.
+</ParamField>
+
+### RadzenArcGaugeScaleValue parameters
+
+<ParamField path="Value" type="double" required>
+  Current value to display.
+</ParamField>
+
+<ParamField path="ShowValue" type="bool" default="false">
+  Render the numeric value inside the arc.
+</ParamField>
+
+<ParamField path="Label" type="string">
+  Text label rendered beneath the value.
+</ParamField>
+
+<ParamField path="FormatString" type="string">
+  .NET format string for the displayed value, e.g. `{0:P0}`.
+</ParamField>
+
+---
+
+## Radial gauge
+
+`RadzenRadialGauge` renders a traditional circular dial with a rotating pointer and optional colored ranges.
+
+```razor
+<RadzenRadialGauge Style="width:300px; height:300px">
+    <RadzenRadialGaugeScale Min="0" Max="240" Step="30"
+                            StartAngle="-140" EndAngle="140"
+                            TickPosition="GaugeTickPosition.Outside">
+        <RadzenRadialGaugeScaleRange From="0"   To="80"  Fill="#4caf50" />
+        <RadzenRadialGaugeScaleRange From="80"  To="160" Fill="#ff9800" />
+        <RadzenRadialGaugeScaleRange From="160" To="240" Fill="#f44336" />
+        <RadzenRadialGaugeScalePointer Value="@speed" />
+    </RadzenRadialGaugeScale>
+</RadzenRadialGauge>
+
+@code {
+    double speed = 95;
+}
+```
+
+### Radial gauge scale parameters
+
+<ParamField path="Min" type="double" default="0">
+  Minimum scale value.
+</ParamField>
+
+<ParamField path="Max" type="double" default="100">
+  Maximum scale value.
+</ParamField>
+
+<ParamField path="Step" type="double" default="20">
+  Major tick interval.
+</ParamField>
+
+<ParamField path="MinorStep" type="double">
+  Minor tick interval. Omit to show only major ticks.
+</ParamField>
+
+<ParamField path="StartAngle" type="double" default="-90">
+  Start angle in degrees.
+</ParamField>
+
+<ParamField path="EndAngle" type="double" default="90">
+  End angle in degrees.
+</ParamField>
+
+<ParamField path="TickPosition" type="GaugeTickPosition" default="Outside">
+  `Inside`, `Outside`, or `None`.
+</ParamField>
+
+<ParamField path="ShowFirstTick" type="bool" default="true">
+  Render the first major tick mark.
+</ParamField>
+
+<ParamField path="ShowLastTick" type="bool" default="true">
+  Render the last major tick mark.
+</ParamField>
+
+<ParamField path="ShowTickLabels" type="bool" default="true">
+  Render numeric labels next to major ticks.
+</ParamField>
+
+<ParamField path="Formatter" type="Func<double, string>">
+  Custom formatter for tick labels.
+</ParamField>
+
+### Colored ranges
+
+```razor
+<RadzenRadialGaugeScaleRange From="0"   To="30"  Fill="var(--rz-success)" />
+<RadzenRadialGaugeScaleRange From="30"  To="70"  Fill="var(--rz-warning)" />
+<RadzenRadialGaugeScaleRange From="70"  To="100" Fill="var(--rz-danger)"  />
+```
+
+### Pointer
+
+```razor
+<RadzenRadialGaugeScalePointer Value="@currentValue" ShowValue="true" FormatString="{0:N0}" />
+```
+
+---
+
+## Linear gauge
+
+`RadzenLinearGauge` draws a horizontal or vertical bar scale with a pointer. Useful for thermometer-style or progress displays.
+
+```razor
+<RadzenLinearGauge Style="width:300px; height:80px">
+    <RadzenLinearGaugeScale Min="0" Max="100" Step="20"
+                            TickPosition="GaugeTickPosition.Outside"
+                            Orientation="Orientation.Horizontal">
+        <RadzenLinearGaugeScaleRange From="0"   To="40"  Fill="#4caf50" />
+        <RadzenLinearGaugeScaleRange From="40"  To="70"  Fill="#ff9800" />
+        <RadzenLinearGaugeScaleRange From="70"  To="100" Fill="#f44336" />
+        <RadzenLinearGaugeScalePointer Value="@temperature" />
+    </RadzenLinearGaugeScale>
+</RadzenLinearGauge>
+
+@code {
+    double temperature = 62;
+}
+```
+
+### Vertical orientation
+
+```razor
+<RadzenLinearGauge Style="width:80px; height:300px">
+    <RadzenLinearGaugeScale Min="0" Max="100" Step="25"
+                            Orientation="Orientation.Vertical"
+                            TickPosition="GaugeTickPosition.Outside">
+        <RadzenLinearGaugeScalePointer Value="@level" ShowValue="true" />
+    </RadzenLinearGaugeScale>
+</RadzenLinearGauge>
+```
+
+### Linear gauge scale parameters
+
+<ParamField path="Min" type="double" default="0">
+  Minimum scale value.
+</ParamField>
+
+<ParamField path="Max" type="double" default="100">
+  Maximum scale value.
+</ParamField>
+
+<ParamField path="Step" type="double" default="20">
+  Major tick interval.
+</ParamField>
+
+<ParamField path="Orientation" type="Orientation" default="Horizontal">
+  `Horizontal` or `Vertical`.
+</ParamField>
+
+<ParamField path="Reversed" type="bool" default="false">
+  Reverse the direction of the scale (max at the start end).
+</ParamField>
+
+<ParamField path="TickPosition" type="GaugeTickPosition" default="Outside">
+  `Inside`, `Outside`, or `None`.
+</ParamField>
+
+<ParamField path="ShowTickLabels" type="bool" default="true">
+  Render labels next to major ticks.
+</ParamField>
+
+<ParamField path="Formatter" type="Func<double, string>">
+  Custom tick label formatter.
+</ParamField>
+
+<ParamField path="Click" type="EventCallback<double>">
+  Fired with the computed scale value when the user clicks the scale area.
+</ParamField>
+
+### Pointer
+
+```razor
+<RadzenLinearGaugeScalePointer Value="@value" ShowValue="true" FormatString="{0:N1}" />
+```
+
+---
+
+## Gauge comparison
+
+| Feature | Arc Gauge | Radial Gauge | Linear Gauge |
+|---|---|---|---|
+| Shape | Semicircle arc | Full/partial circle dial | Horizontal or vertical bar |
+| Multiple values | Yes (multiple `ScaleValue`) | No — single pointer | No — single pointer |
+| Colored ranges | No (Fill on scale) | Yes (`ScaleRange`) | Yes (`ScaleRange`) |
+| Pointer | Filled arc | Rotating needle | Sliding indicator |
+| Best for | KPI / progress % | Speed, temperature dials | Thermometers, progress bars |

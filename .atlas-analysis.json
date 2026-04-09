@@ -1,0 +1,152 @@
+{
+  "projectType": "frontend",
+  "projectName": "Radzen Blazor Components",
+  "projectDescription": "A free, MIT-licensed UI component library for Blazor featuring 110+ native C# components including DataGrid, Scheduler, Charts, and full support for Material Design and Fluent UI theming.",
+  "theme": "willow",
+  "primaryColor": "#fc544d",
+  "lightColor": "#fca4a4",
+  "darkColor": "#040404",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "theming"
+            ]
+          },
+          {
+            "group": "Services",
+            "pages": [
+              "services/dialog",
+              "services/notification",
+              "services/tooltip",
+              "services/context-menu"
+            ]
+          },
+          {
+            "group": "Data & Filtering",
+            "pages": [
+              "guides/data-binding",
+              "guides/odata",
+              "guides/filtering-sorting"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "guides/render-modes",
+              "guides/accessibility",
+              "guides/ai-integration"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Components",
+        "groups": [
+          {
+            "group": "Data Display",
+            "pages": [
+              "components/datagrid",
+              "components/datalist",
+              "components/scheduler",
+              "components/tree",
+              "components/chart",
+              "components/gauge"
+            ]
+          },
+          {
+            "group": "Form Inputs",
+            "pages": [
+              "components/textbox",
+              "components/dropdown",
+              "components/datepicker",
+              "components/fileupload",
+              "components/htmleditor",
+              "components/form-validators"
+            ]
+          },
+          {
+            "group": "Layout",
+            "pages": [
+              "components/layout",
+              "components/card",
+              "components/tabs",
+              "components/accordion",
+              "components/splitter"
+            ]
+          },
+          {
+            "group": "Navigation",
+            "pages": [
+              "components/menu",
+              "components/breadcrumb",
+              "components/steps",
+              "components/pager"
+            ]
+          },
+          {
+            "group": "Feedback",
+            "pages": [
+              "components/dialog",
+              "components/notification",
+              "components/alert",
+              "components/tooltip",
+              "components/progressbar"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "110+ native Blazor components written entirely in C# with no JavaScript framework dependencies",
+    "DataGrid with virtualization, filtering, sorting, grouping, inline editing, and OData support",
+    "Scheduler with day, week, month, and multi-day views",
+    "Charts including Line, Bar, Column, Pie, Donut, Area, Bubble, Scatter, Spider, and Sankey",
+    "10 built-in themes (Material, Fluent, Standard, Humanistic, Software) with light/dark variants",
+    "Runtime theme switching via ThemeService with CSS variable customization",
+    "Services for Dialog, Notification, Tooltip, and ContextMenu",
+    "WCAG accessibility support and RTL (right-to-left) layout",
+    "AI Chat integration via RadzenAIChat component",
+    "Supports Blazor Server, WebAssembly, .NET MAUI Blazor Hybrid, and SSR render modes"
+  ],
+  "publicApiSurface": [
+    "RadzenDataGrid<TItem>",
+    "RadzenScheduler<TItem>",
+    "RadzenChart",
+    "RadzenDropDown<TValue>",
+    "RadzenTextBox",
+    "RadzenDatePicker<TValue>",
+    "RadzenButton",
+    "RadzenTabs",
+    "RadzenAccordion",
+    "RadzenTree",
+    "RadzenHtmlEditor",
+    "RadzenDialog",
+    "RadzenNotification",
+    "RadzenTooltip",
+    "RadzenContextMenu",
+    "RadzenTheme",
+    "DialogService",
+    "NotificationService",
+    "TooltipService",
+    "ContextMenuService",
+    "ThemeService",
+    "AddRadzenComponents(IServiceCollection)",
+    "ODataEnumerable<T>",
+    "LoadDataArgs",
+    "FilterDescriptor",
+    "SortDescriptor",
+    "GroupDescriptor",
+    "QueryableExtension",
+    "RadzenAIChat",
+    "RadzenGantt",
+    "RadzenPivotDataGrid"
+  ]
+}

@@ -1,0 +1,447 @@
+---
+title: "Selection Inputs"
+description: "Dropdown, autocomplete, list box, checkbox list, radio button list, and select bar components for Radzen Blazor."
+keywords: ["RadzenDropDown", "RadzenAutoComplete", "RadzenListBox", "RadzenCheckBoxList", "RadzenRadioButtonList", "RadzenSelectBar", "selection", "blazor"]
+---
+
+# Selection inputs
+
+Radzen Blazor provides a family of selection components for choosing one or multiple items from a dataset: `RadzenDropDown`, `RadzenAutoComplete`, `RadzenListBox`, `RadzenCheckBoxList`, `RadzenRadioButtonList`, and `RadzenSelectBar`. All support data binding via the shared `Data`, `TextProperty`, and `ValueProperty` pattern.
+
+---
+
+## RadzenDropDown
+
+A popup-based select component supporting single and multiple selection, filtering, item templates, and virtualization.
+
+```razor
+<RadzenDropDown @bind-Value="@selectedId"
+                TValue="int"
+                Data="@products"
+                TextProperty="Name"
+                ValueProperty="Id"
+                Placeholder="Select a product…" />
+```
+
+### Multiple selection with chips
+
+```razor
+<RadzenDropDown @bind-Value="@selectedIds"
+                TValue="IEnumerable<int>"
+                Data="@categories"
+                TextProperty="Name"
+                ValueProperty="Id"
+                Multiple="true"
+                Chips="true"
+                Placeholder="Select categories…" />
+
+@code {
+    IEnumerable<int> selectedIds = Enumerable.Empty<int>();
+}
+```
+
+### Filtering
+
+```razor
+<RadzenDropDown @bind-Value="@customerId"
+                TValue="string"
+                Data="@customers"
+                TextProperty="CompanyName"
+                ValueProperty="CustomerId"
+                AllowFiltering="true"
+                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                FilterPlaceholder="Type to filter…"
+                AllowClear="true" />
+```
+
+### Item template
+
+```razor
+<RadzenDropDown @bind-Value="@employeeId"
+                TValue="int"
+                Data="@employees"
+                ValueProperty="Id">
+    <Template Context="emp">
+        <strong>@emp.LastName</strong>, @emp.FirstName
+    </Template>
+</RadzenDropDown>
+```
+
+### Key parameters
+
+<ParamField path="Data" type="IEnumerable">
+  The data source. Can be any `IEnumerable` including `List<T>`, arrays, and `IQueryable<T>`.
+</ParamField>
+
+<ParamField path="TextProperty" type="string">
+  The property name on each data item to display in the list.
+</ParamField>
+
+<ParamField path="ValueProperty" type="string">
+  The property name on each data item whose value is bound. When omitted, the entire item is the value.
+</ParamField>
+
+<ParamField path="TValue" type="type" required>
+  The bound value type. Use `IEnumerable<T>` for multiple selection.
+</ParamField>
+
+<ParamField path="Multiple" type="boolean" default="false">
+  Enable multiple selection. Bind to `IEnumerable<T>`.
+</ParamField>
+
+<ParamField path="Chips" type="boolean" default="false">
+  Display each selected item as a removable chip inside the input. Requires `Multiple="true"`.
+</ParamField>
+
+<ParamField path="AllowClear" type="boolean" default="false">
+  Show an × button to clear the current selection.
+</ParamField>
+
+<ParamField path="AllowFiltering" type="boolean" default="false">
+  Enable a search box inside the popup to filter items as the user types.
+</ParamField>
+
+<ParamField path="FilterCaseSensitivity" type="FilterCaseSensitivity" default="CaseInsensitive">
+  Controls case sensitivity during filtering.
+</ParamField>
+
+<ParamField path="FilterDelay" type="number" default="500">
+  Milliseconds to debounce filter input before applying the filter.
+</ParamField>
+
+<ParamField path="OpenOnFocus" type="boolean" default="false">
+  Open the popup automatically when the input receives focus.
+</ParamField>
+
+<ParamField path="MaxSelectedLabels" type="number" default="4">
+  Maximum number of selected item labels shown in the input before switching to a count summary (e.g., "3 items selected").
+</ParamField>
+
+<ParamField path="LoadData" type="EventCallback<LoadDataArgs>">
+  Callback for server-side data loading. Receives filter text and pagination info. Set `Data` inside this handler.
+</ParamField>
+
+### Server-side filtering with LoadData
+
+```razor
+<RadzenDropDown @bind-Value="@customerId"
+                TValue="int?"
+                Data="@customers"
+                TextProperty="Name"
+                ValueProperty="Id"
+                AllowFiltering="true"
+                LoadData="@LoadCustomers"
+                Count="@totalCount" />
+
+@code {
+    IEnumerable<Customer>? customers;
+    int totalCount;
+
+    async Task LoadCustomers(LoadDataArgs args)
+    {
+        var result = await CustomerService.SearchAsync(args.Filter, args.Skip, args.Top);
+        customers = result.Items;
+        totalCount = result.TotalCount;
+    }
+}
+```
+
+---
+
+## RadzenAutoComplete
+
+A text input that shows a dropdown of matching suggestions as the user types. Unlike `RadzenDropDown`, the bound `Value` is always the entered text string; use `SelectedItem` to access the matching data object.
+
+```razor
+<RadzenAutoComplete @bind-Value="@searchText"
+                    Data="@products"
+                    TextProperty="Name"
+                    MinLength="2"
+                    Placeholder="Type to search…" />
+```
+
+### Server-side suggestions with LoadData
+
+```razor
+<RadzenAutoComplete @bind-Value="@city"
+                    Data="@citySuggestions"
+                    TextProperty="Name"
+                    MinLength="1"
+                    FilterDelay="300"
+                    LoadData="@LoadCities" />
+
+@code {
+    string city = string.Empty;
+    IEnumerable<City>? citySuggestions;
+
+    async Task LoadCities(LoadDataArgs args)
+    {
+        citySuggestions = await GeoService.SearchCitiesAsync(args.Filter ?? string.Empty);
+    }
+}
+```
+
+### Key parameters
+
+<ParamField path="Data" type="IEnumerable">
+  Suggestion data source. Filtered client-side unless `LoadData` is used.
+</ParamField>
+
+<ParamField path="TextProperty" type="string">
+  The property on each data item to display and use as the selected text.
+</ParamField>
+
+<ParamField path="MinLength" type="number" default="1">
+  Minimum number of characters the user must type before suggestions appear.
+</ParamField>
+
+<ParamField path="FilterDelay" type="number" default="500">
+  Debounce delay in milliseconds before the suggestion list updates.
+</ParamField>
+
+<ParamField path="FilterOperator" type="StringFilterOperator" default="StartsWith">
+  Comparison used for client-side filtering: `StartsWith`, `Contains`, `EndsWith`, etc.
+</ParamField>
+
+<ParamField path="OpenOnFocus" type="boolean" default="false">
+  Open the suggestion popup immediately on focus even before any input.
+</ParamField>
+
+<ParamField path="Template" type="RenderFragment<dynamic>">
+  Custom template for rendering each suggestion item.
+</ParamField>
+
+---
+
+## RadzenListBox
+
+An always-visible scrollable list of items — an inline alternative to the popup dropdown. Supports single and multiple selection with an optional "Select All" checkbox.
+
+```razor
+<RadzenListBox @bind-Value="@selectedCountryId"
+               TValue="int"
+               Data="@countries"
+               TextProperty="Name"
+               ValueProperty="Id"
+               Style="height:300px;" />
+```
+
+### Multiple selection
+
+```razor
+<RadzenListBox @bind-Value="@selectedRoles"
+               TValue="IEnumerable<string>"
+               Data="@availableRoles"
+               Multiple="true"
+               AllowSelectAll="true"
+               SelectAllText="Select All"
+               AllowFiltering="true"
+               Style="height:400px;" />
+
+@code {
+    IEnumerable<string> selectedRoles = Enumerable.Empty<string>();
+    List<string> availableRoles = ["Admin", "Editor", "Viewer", "Reporter"];
+}
+```
+
+### Key parameters
+
+<ParamField path="Multiple" type="boolean" default="false">
+  Allow selecting more than one item.
+</ParamField>
+
+<ParamField path="AllowFiltering" type="boolean" default="false">
+  Show a search field above the list to filter items.
+</ParamField>
+
+<ParamField path="AllowSelectAll" type="boolean" default="true">
+  Display a "Select All" checkbox when `Multiple="true"`.
+</ParamField>
+
+<ParamField path="SelectAllText" type="string">
+  Label for the "Select All" checkbox. Leave empty to hide it.
+</ParamField>
+
+<ParamField path="EmptyText" type="string" default="No records to display.">
+  Message shown when the data source is empty.
+</ParamField>
+
+<ParamField path="ReadOnly" type="boolean" default="false">
+  Prevent selection changes while still displaying the current value.
+</ParamField>
+
+---
+
+## RadzenCheckBoxList
+
+Renders a group of checkboxes from a data source or static items. The bound value is `IEnumerable<TValue>` containing all checked item values.
+
+<Tabs>
+  <Tab title="Static items">
+    ```razor
+    <RadzenCheckBoxList @bind-Value="@selectedOptions" TValue="string">
+        <Items>
+            <RadzenCheckBoxListItem Text="Email notifications" Value="email" />
+            <RadzenCheckBoxListItem Text="SMS notifications"   Value="sms" />
+            <RadzenCheckBoxListItem Text="Push notifications"  Value="push" />
+        </Items>
+    </RadzenCheckBoxList>
+
+    @code {
+        IEnumerable<string> selectedOptions = ["email"];
+    }
+    ```
+  </Tab>
+  <Tab title="Data-bound">
+    ```razor
+    <RadzenCheckBoxList @bind-Value="@selectedCategoryIds"
+                        TValue="int"
+                        Data="@categories"
+                        TextProperty="Name"
+                        ValueProperty="Id"
+                        DisabledProperty="IsArchived"
+                        Orientation="Orientation.Vertical" />
+
+    @code {
+        IEnumerable<int> selectedCategoryIds = Enumerable.Empty<int>();
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Key parameters
+
+<ParamField path="TValue" type="type" required>
+  The value type for each individual checkbox item.
+</ParamField>
+
+<ParamField path="Orientation" type="Orientation" default="Horizontal">
+  Layout direction: `Horizontal` (side-by-side) or `Vertical` (stacked).
+</ParamField>
+
+<ParamField path="DisabledProperty" type="string">
+  Property name on each data item that determines whether the checkbox is disabled.
+</ParamField>
+
+<ParamField path="Gap" type="string">
+  CSS gap value between items (e.g., `"1rem"`).
+</ParamField>
+
+<ParamField path="AllowSelectAll" type="boolean" default="false">
+  Show a "select all" master checkbox above the list.
+</ParamField>
+
+---
+
+## RadzenRadioButtonList
+
+Renders a group of mutually exclusive radio buttons. Only one item can be selected at a time.
+
+<Tabs>
+  <Tab title="Static items">
+    ```razor
+    <RadzenRadioButtonList @bind-Value="@paymentMethod"
+                           TValue="string"
+                           Orientation="Orientation.Vertical">
+        <Items>
+            <RadzenRadioButtonListItem Text="Credit card"   Value="card" />
+            <RadzenRadioButtonListItem Text="Bank transfer" Value="transfer" />
+            <RadzenRadioButtonListItem Text="Crypto"        Value="crypto" />
+        </Items>
+    </RadzenRadioButtonList>
+
+    @code {
+        string paymentMethod = "card";
+    }
+    ```
+  </Tab>
+  <Tab title="Data-bound">
+    ```razor
+    <RadzenRadioButtonList @bind-Value="@selectedPlanId"
+                           TValue="int"
+                           Data="@plans"
+                           TextProperty="Name"
+                           ValueProperty="Id"
+                           DisabledProperty="IsUnavailable" />
+    ```
+  </Tab>
+</Tabs>
+
+### Key parameters
+
+<ParamField path="TValue" type="type" required>
+  The value type for the selected item.
+</ParamField>
+
+<ParamField path="Orientation" type="Orientation" default="Horizontal">
+  `Horizontal` or `Vertical` layout.
+</ParamField>
+
+<ParamField path="DisabledProperty" type="string">
+  Property name on each data item that disables that radio option when `true`.
+</ParamField>
+
+<ParamField path="VisibleProperty" type="string">
+  Property name on each data item that hides that option when `false`.
+</ParamField>
+
+---
+
+## RadzenSelectBar
+
+A segmented button group where each option is a connected button. Ideal for view-mode toggles, time-period selectors, or any small set of mutually exclusive (or multi-select) choices.
+
+```razor
+<RadzenSelectBar @bind-Value="@view" TValue="string">
+    <Items>
+        <RadzenSelectBarItem Text="List"     Value="list"     Icon="list" />
+        <RadzenSelectBarItem Text="Grid"     Value="grid"     Icon="grid_view" />
+        <RadzenSelectBarItem Text="Calendar" Value="calendar" Icon="calendar_month" />
+    </Items>
+</RadzenSelectBar>
+
+@code {
+    string view = "list";
+}
+```
+
+### Multiple selection
+
+```razor
+<RadzenSelectBar @bind-Value="@activeFilters"
+                 TValue="IEnumerable<string>"
+                 Multiple="true"
+                 Size="ButtonSize.Small">
+    <Items>
+        <RadzenSelectBarItem Text="Active"   Value="active" />
+        <RadzenSelectBarItem Text="Pending"  Value="pending" />
+        <RadzenSelectBarItem Text="Archived" Value="archived" />
+    </Items>
+</RadzenSelectBar>
+
+@code {
+    IEnumerable<string> activeFilters = ["active"];
+}
+```
+
+### Key parameters
+
+<ParamField path="TValue" type="type" required>
+  The value type. Use `IEnumerable<T>` for multiple selection.
+</ParamField>
+
+<ParamField path="Multiple" type="boolean" default="false">
+  Allow multiple buttons to be active simultaneously.
+</ParamField>
+
+<ParamField path="Size" type="ButtonSize" default="Medium">
+  Controls button dimensions: `ExtraSmall`, `Small`, `Medium`, or `Large`.
+</ParamField>
+
+<ParamField path="Orientation" type="Orientation" default="Horizontal">
+  `Horizontal` for side-by-side buttons, `Vertical` for a stacked column.
+</ParamField>
+
+<Tip>
+  `RadzenSelectBar` works well for 2–7 choices where radio buttons or a dropdown would feel visually heavy. For longer option sets, prefer `RadzenDropDown` or `RadzenListBox`.
+</Tip>

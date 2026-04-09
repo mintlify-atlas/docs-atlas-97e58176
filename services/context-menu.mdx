@@ -1,0 +1,184 @@
+---
+title: "Context Menu Service"
+description: "Display context menus with a list of items or custom Blazor content at the cursor position using ContextMenuService."
+keywords: ["context menu", "right-click menu", "ContextMenuService", "blazor"]
+---
+
+`ContextMenuService` opens a context menu at the mouse cursor position. Menus can display a flat list of `ContextMenuItem` objects or any custom Blazor render fragment.
+
+## Setup
+
+<Steps>
+  <Step title="Register the service">
+    Call `AddRadzenComponents()` in your `Program.cs`. This registers `ContextMenuService` (and the other Radzen services) as scoped dependencies.
+
+    ```csharp
+    builder.Services.AddRadzenComponents();
+    ```
+
+    To register the service individually:
+
+    ```csharp
+    builder.Services.AddScoped<ContextMenuService>();
+    ```
+  </Step>
+  <Step title="Add RadzenContextMenu to your layout">
+    Place `<RadzenContextMenu />` once in your main layout file (e.g., `MainLayout.razor`). Context menus are rendered inside this component.
+
+    ```razor
+    <RadzenContextMenu />
+    ```
+  </Step>
+  <Step title="Inject the service">
+    Inject `ContextMenuService` into any component where you need to open a context menu.
+
+    ```razor
+    @inject ContextMenuService ContextMenuService
+    ```
+  </Step>
+</Steps>
+
+## Opening a context menu with items
+
+Call `Open(MouseEventArgs, IEnumerable<ContextMenuItem>, click)` to display a menu at the cursor position. The third argument is an optional callback invoked when the user clicks a menu item.
+
+```razor
+@inject ContextMenuService ContextMenuService
+
+<RadzenButton Text="Right-click me"
+    ContextMenu="@ShowContextMenu"
+    ButtonStyle="ButtonStyle.Secondary" />
+
+@code {
+    void ShowContextMenu(MouseEventArgs args)
+    {
+        ContextMenuService.Open(args,
+            new List<ContextMenuItem>
+            {
+                new ContextMenuItem { Text = "Edit",   Value = "edit",   Icon = "edit" },
+                new ContextMenuItem { Text = "Duplicate", Value = "copy", Icon = "content_copy" },
+                new ContextMenuItem { Text = "Delete", Value = "delete", Icon = "delete", Disabled = false },
+            },
+            OnMenuItemClick
+        );
+    }
+
+    void OnMenuItemClick(MenuItemEventArgs args)
+    {
+        Console.WriteLine($"Clicked: {args.Value}");
+        ContextMenuService.Close();
+    }
+}
+```
+
+The `ContextMenu` event on Radzen components provides the `MouseEventArgs` needed to position the menu.
+
+## Opening a context menu with custom content
+
+Pass a `RenderFragment<ContextMenuService>` to display a fully custom menu built with `RadzenMenu` and `RadzenMenuItem`.
+
+```razor
+@inject ContextMenuService ContextMenuService
+
+<RadzenButton Text="Right-click me"
+    ContextMenu="@ShowCustomMenu"
+    ButtonStyle="ButtonStyle.Secondary" />
+
+@code {
+    void ShowCustomMenu(MouseEventArgs args)
+    {
+        ContextMenuService.Open(args, cs =>
+            @<RadzenMenu Click="OnMenuItemClick">
+                <RadzenMenuItem Text="View details" Value="view" Icon="visibility" />
+                <RadzenMenuItem Text="Export" Value="export" Icon="download" />
+                <RadzenMenuItem Text="More options" Value="more" Icon="more_horiz">
+                    <RadzenMenuItem Text="Archive" Value="archive" Icon="archive" />
+                    <RadzenMenuItem Text="Move to trash" Value="trash" Icon="delete" />
+                </RadzenMenuItem>
+            </RadzenMenu>
+        );
+    }
+
+    void OnMenuItemClick(MenuItemEventArgs args)
+    {
+        Console.WriteLine($"Menu item with Value={args.Value} clicked");
+        ContextMenuService.Close();
+    }
+}
+```
+
+## Context menu on a plain HTML element
+
+Use `@oncontextmenu` to attach a context menu to any HTML element. Call `preventDefault()` to suppress the browser's native context menu.
+
+```razor
+@inject ContextMenuService ContextMenuService
+
+<div @oncontextmenu="ShowContextMenu"
+     @oncontextmenu:preventDefault="true"
+     style="padding: 2rem; border: 1px solid #ccc; display: inline-block; cursor: context-menu;">
+    Right-click this area
+</div>
+
+@code {
+    void ShowContextMenu(MouseEventArgs args)
+    {
+        ContextMenuService.Open(args,
+            new List<ContextMenuItem>
+            {
+                new ContextMenuItem { Text = "Copy",  Value = "copy",  Icon = "content_copy" },
+                new ContextMenuItem { Text = "Paste", Value = "paste", Icon = "content_paste" },
+            },
+            item =>
+            {
+                Console.WriteLine($"Selected: {item.Value}");
+                ContextMenuService.Close();
+            }
+        );
+    }
+}
+```
+
+## Closing a context menu
+
+Call `Close()` to dismiss the context menu programmatically.
+
+```csharp
+ContextMenuService.Close();
+```
+
+Context menus are also closed automatically when the user navigates to a different page.
+
+<Note>
+  Call `ContextMenuService.Close()` inside your click handler after processing the selection. If you intentionally leave the menu open (for example, for sub-items), omit the call.
+</Note>
+
+## ContextMenuItem properties
+
+<ParamField path="Text" type="string">
+  Label displayed for the menu item.
+</ParamField>
+
+<ParamField path="Value" type="object?">
+  Arbitrary value associated with the item. Available on `MenuItemEventArgs.Value` in the click handler.
+</ParamField>
+
+<ParamField path="Icon" type="string">
+  Material icon name shown to the left of the label (e.g., `"delete"`, `"edit"`, `"content_copy"`).
+</ParamField>
+
+<ParamField path="IconColor" type="string">
+  CSS color applied to the icon.
+</ParamField>
+
+<ParamField path="Image" type="string">
+  URL of an image to display in place of an icon.
+</ParamField>
+
+<ParamField path="ImageStyle" type="string">
+  Inline CSS applied to the image element.
+</ParamField>
+
+<ParamField path="Disabled" type="bool" default="false">
+  When `true`, the item is rendered but cannot be clicked.
+</ParamField>

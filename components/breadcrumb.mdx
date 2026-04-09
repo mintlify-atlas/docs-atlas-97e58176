@@ -1,0 +1,106 @@
+---
+title: "Breadcrumb"
+description: "Display a hierarchical navigation trail showing the user's current location within the application."
+keywords: ["breadcrumb", "navigation", "RadzenBreadCrumb", "RadzenBreadCrumbItem", "blazor"]
+---
+
+`RadzenBreadCrumb` displays a trail of links representing the path from the application root to the current page. Items are separated by a visual chevron divider. The last item typically represents the current page and is rendered without a link.
+
+## Basic usage
+
+Define items with `RadzenBreadCrumbItem`. Provide a `Path` for every item that should be clickable; omit `Path` (or leave it empty) on the current page item.
+
+```razor
+<RadzenBreadCrumb>
+    <RadzenBreadCrumbItem Text="Home"       Path="/" />
+    <RadzenBreadCrumbItem Text="Products"   Path="/products" />
+    <RadzenBreadCrumbItem Text="Laptops"    Path="/products/laptops" />
+    <RadzenBreadCrumbItem Text="ThinkPad X1" />
+</RadzenBreadCrumb>
+```
+
+## Icons
+
+Add a Material icon to any item using the `Icon` parameter. The icon renders to the left of the label.
+
+```razor
+<RadzenBreadCrumb>
+    <RadzenBreadCrumbItem Text="Home"     Path="/" Icon="home" />
+    <RadzenBreadCrumbItem Text="Settings" Path="/settings" Icon="settings" />
+    <RadzenBreadCrumbItem Text="Profile"  Icon="person" />
+</RadzenBreadCrumb>
+```
+
+## Custom item template
+
+Use the `Template` parameter on `RadzenBreadCrumb` to replace the default rendering for every item. The template context is a `RadzenBreadCrumbItem` instance.
+
+```razor
+<RadzenBreadCrumb>
+    <Template Context="item">
+        @if (!string.IsNullOrEmpty(item.Path))
+        {
+            <a href="@item.Path" style="color: var(--rz-primary); text-decoration: none;">
+                @item.Text
+            </a>
+        }
+        else
+        {
+            <strong>@item.Text</strong>
+        }
+    </Template>
+    <ChildContent>
+        <RadzenBreadCrumbItem Text="Home"    Path="/" />
+        <RadzenBreadCrumbItem Text="Reports" Path="/reports" />
+        <RadzenBreadCrumbItem Text="Q1 2025" />
+    </ChildContent>
+</RadzenBreadCrumb>
+```
+
+<Note>
+  When `Template` is set on `RadzenBreadCrumb`, it applies to all items. An individual item can override this by providing its own `ChildContent`.
+</Note>
+
+## Per-item custom content
+
+Set `ChildContent` directly on a `RadzenBreadCrumbItem` to customize that item independently. This takes precedence over the parent `Template`.
+
+```razor
+<RadzenBreadCrumb>
+    <RadzenBreadCrumbItem Path="/">
+        <ChildContent>
+            <RadzenIcon Icon="home" /> Home
+        </ChildContent>
+    </RadzenBreadCrumbItem>
+    <RadzenBreadCrumbItem Text="Dashboard" Path="/dashboard" />
+    <RadzenBreadCrumbItem Text="Analytics" />
+</RadzenBreadCrumb>
+```
+
+## RadzenBreadCrumb parameters
+
+<ParamField path="Template" type="RenderFragment<RadzenBreadCrumbItem>">
+  Custom template applied to every breadcrumb item. Receives the `RadzenBreadCrumbItem` as context.
+</ParamField>
+
+## RadzenBreadCrumbItem parameters
+
+<ParamField path="Text" type="string">
+  Label text for the breadcrumb item.
+</ParamField>
+
+<ParamField path="Path" type="string">
+  Navigation URL. When provided, the item renders as a clickable link.
+</ParamField>
+
+<ParamField path="Icon" type="string">
+  Material icon name displayed before the label (e.g., `"home"`, `"settings"`).
+</ParamField>
+
+<ParamField path="IconColor" type="string">
+  CSS color applied to the icon.
+</ParamField>
+
+<ParamField path="ChildContent" type="RenderFragment">
+  Custom content for this item only. Overrides both `Text`/`Icon` and any parent `Template`.
+</ParamField>

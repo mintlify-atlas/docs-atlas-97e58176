@@ -1,0 +1,289 @@
+---
+title: "File Upload"
+description: "Client-side file reading with RadzenFileInput and server-upload with RadzenUpload for Radzen Blazor."
+keywords: ["RadzenFileInput", "RadzenUpload", "file upload", "blazor", "multipart"]
+---
+
+# File upload
+
+Radzen Blazor provides two distinct file components:
+
+- **`RadzenFileInput<TValue>`** — reads the selected file on the client and binds its content as a `string` (base64 data URL) or `byte[]`. No server endpoint required.
+- **`RadzenUpload`** — sends files to a server endpoint via HTTP `multipart/form-data`, with progress tracking, multiple-file support, and drag-and-drop.
+
+---
+
+## RadzenFileInput
+
+`RadzenFileInput<TValue>` reads the file in the browser and binds the content directly to your model. Use it when the file content should be part of the form payload rather than uploaded separately.
+
+### Binding to base64 (string)
+
+```razor
+<RadzenFileInput @bind-Value="@model.AvatarData"
+                 TValue="string"
+                 Accept="image/*"
+                 MaxFileSize="2097152" />
+
+@code {
+    class ProfileModel
+    {
+        public string? AvatarData { get; set; } // "data:image/png;base64,..."
+    }
+    ProfileModel model = new();
+}
+```
+
+When `TValue="string"`, `Value` contains a base64-encoded data URL that can be used directly in an `<img>` `src` attribute.
+
+### Binding to byte array
+
+```razor
+<RadzenFileInput @bind-Value="@fileBytes"
+                 TValue="byte[]"
+                 Accept=".pdf,.docx"
+                 MaxFileSize="10485760" />
+
+@code {
+    byte[]? fileBytes;
+}
+```
+
+### Resizing images on read
+
+Use `MaxWidth` and `MaxHeight` to automatically downscale large images while preserving aspect ratio before binding:
+
+```razor
+<RadzenFileInput @bind-Value="@thumbnail"
+                 TValue="string"
+                 Accept="image/*"
+                 MaxFileSize="5242880"
+                 MaxWidth="800"
+                 MaxHeight="600"
+                 ImageStyle="width:200px;" />
+```
+
+### Handling errors
+
+```razor
+<RadzenFileInput @bind-Value="@data"
+                 TValue="string"
+                 Accept="image/*"
+                 MaxFileSize="2097152"
+                 Error="@OnUploadError" />
+
+@code {
+    string? data;
+
+    void OnUploadError(UploadErrorEventArgs args)
+    {
+        Console.WriteLine($"File error: {args.Message}");
+    }
+}
+```
+
+### Key parameters
+
+<ParamField path="TValue" type="type" required>
+  `string` for a base64 data URL, or `byte[]` for raw binary.
+</ParamField>
+
+<ParamField path="Accept" type="string" default="image/*">
+  MIME type filter shown in the file picker dialog (e.g., `"image/*"`, `".pdf,.docx"`, `"video/mp4"`).
+</ParamField>
+
+<ParamField path="MaxFileSize" type="number" default="5242880">
+  Maximum file size in bytes (default 5 MB). Files exceeding this limit trigger the `Error` callback.
+</ParamField>
+
+<ParamField path="MaxWidth" type="number" default="0">
+  Maximum pixel width for image resizing. `0` means no resizing.
+</ParamField>
+
+<ParamField path="MaxHeight" type="number" default="0">
+  Maximum pixel height for image resizing. `0` means no resizing.
+</ParamField>
+
+<ParamField path="ImageStyle" type="string" default="width:100px;">
+  CSS style applied to the image preview element rendered below the input.
+</ParamField>
+
+<ParamField path="ChooseText" type="string" default="Choose">
+  Label for the file-picker button.
+</ParamField>
+
+<ParamField path="DeleteText" type="string" default="Delete">
+  Label for the remove button shown after a file is selected.
+</ParamField>
+
+<ParamField path="Error" type="EventCallback<UploadErrorEventArgs>">
+  Fired when the file exceeds `MaxFileSize` or cannot be read.
+</ParamField>
+
+---
+
+## RadzenUpload
+
+`RadzenUpload` posts selected files to a server URL endpoint using `multipart/form-data`. It supports progress tracking, multiple files, drag-and-drop, auto or manual upload, and custom HTTP headers.
+
+### Basic auto-upload
+
+```razor
+<RadzenUpload Url="api/upload"
+              Accept="image/*"
+              Complete="@OnComplete"
+              Error="@OnError" />
+
+@code {
+    void OnComplete(UploadCompleteEventArgs args)
+    {
+        if (args.Cancelled)
+            Console.WriteLine("Upload cancelled.");
+        else
+            Console.WriteLine($"Upload complete. Response: {args.RawResponse}");
+    }
+
+    void OnError(UploadErrorEventArgs args)
+    {
+        Console.WriteLine($"Upload failed: {args.Message}");
+    }
+}
+```
+
+By default `Auto="true"`, so the upload starts immediately after the user picks files.
+
+### Manual upload with progress
+
+```razor
+<RadzenUpload @ref="uploader"
+              Url="api/files"
+              Auto="false"
+              Multiple="true"
+              MaxFileSize="52428800"
+              Progress="@OnProgress"
+              Complete="@OnComplete" />
+
+<RadzenButton Text="Upload files"
+              Click="@(() => uploader.Upload())"
+              Disabled="@(!uploader?.HasValue ?? true)" />
+
+<p>@progressMessage</p>
+
+@code {
+    RadzenUpload uploader = default!;
+    string progressMessage = string.Empty;
+
+    void OnProgress(UploadProgressArgs args)
+    {
+        progressMessage = $"{args.Progress}% ({args.Loaded:N0} / {args.Total:N0} bytes)";
+    }
+
+    void OnComplete(UploadCompleteEventArgs args) =>
+        progressMessage = args.Cancelled ? "Cancelled." : "Done.";
+}
+```
+
+### Custom request headers
+
+Use `RadzenUploadHeader` children to add headers to the upload request — useful for authentication tokens:
+
+```razor
+<RadzenUpload Url="api/secure-upload" Accept=".csv">
+    <RadzenUploadHeader Name="Authorization" Value="@($"Bearer {accessToken}")" />
+    <RadzenUploadHeader Name="X-Tenant-Id"   Value="@tenantId" />
+</RadzenUpload>
+```
+
+### Streaming upload
+
+Set `Stream="true"` to send large files as raw binary streams rather than `multipart/form-data`. Only one file can be streamed at a time.
+
+```razor
+<RadzenUpload Url="api/upload/stream"
+              Stream="true"
+              MaxFileSize="1073741824"
+              Accept="video/*" />
+```
+
+### Server-side handler (.NET minimal API)
+
+```csharp
+app.MapPost("api/upload", async (HttpRequest request) =>
+{
+    if (!request.HasFormContentType)
+        return Results.BadRequest();
+
+    var form = await request.ReadFormAsync();
+
+    foreach (var file in form.Files)
+    {
+        var path = Path.Combine("uploads", file.FileName);
+        await using var stream = File.OpenWrite(path);
+        await file.CopyToAsync(stream);
+    }
+
+    return Results.Ok();
+});
+```
+
+<Note>
+  The form field name used by `RadzenUpload` is `"file"` for a single file and `"files"` for multiple files. Override this with `ParameterName` if your server expects a different field name.
+</Note>
+
+### Key parameters
+
+<ParamField path="Url" type="string" required>
+  The server endpoint URL that receives the uploaded files via HTTP POST.
+</ParamField>
+
+<ParamField path="Auto" type="boolean" default="true">
+  Start the upload automatically when files are selected. Set to `false` to require a manual `Upload()` call.
+</ParamField>
+
+<ParamField path="Multiple" type="boolean" default="false">
+  Allow selecting and uploading more than one file at a time.
+</ParamField>
+
+<ParamField path="Accept" type="string">
+  MIME type or extension filter for the file picker (e.g., `"image/*"`, `".pdf"`, `"application/json"`).
+</ParamField>
+
+<ParamField path="MaxFileSize" type="number">
+  Maximum allowed file size in bytes. Files exceeding this limit are rejected client-side.
+</ParamField>
+
+<ParamField path="MaxFileCount" type="number" default="10">
+  Maximum number of files selectable at once when `Multiple="true"`.
+</ParamField>
+
+<ParamField path="Method" type="string" default="POST">
+  HTTP method for the upload request. Use `"PUT"` if your server endpoint requires it.
+</ParamField>
+
+<ParamField path="Stream" type="boolean" default="false">
+  Send files as raw binary streams instead of `multipart/form-data`. Limits upload to one file at a time.
+</ParamField>
+
+<ParamField path="ParameterName" type="string">
+  Override the default form field name (`"file"` / `"files"`).
+</ParamField>
+
+<ParamField path="Change" type="EventCallback<UploadChangeEventArgs>">
+  Fired when the file selection changes (before upload begins).
+</ParamField>
+
+<ParamField path="Progress" type="EventCallback<UploadProgressArgs>">
+  Fired repeatedly during upload. `args.Progress` is 0–100; `args.Loaded` and `args.Total` are byte counts.
+</ParamField>
+
+<ParamField path="Complete" type="EventCallback<UploadCompleteEventArgs>">
+  Fired when the upload finishes (success or cancellation). Check `args.Cancelled` and `args.RawResponse`.
+</ParamField>
+
+<ParamField path="Error" type="EventCallback<UploadErrorEventArgs>">
+  Fired when the upload fails due to a network error or server error response.
+</ParamField>
+
+<Tip>
+  Call `await uploader.ClearFiles()` to programmatically clear the file selection and reset the component state.
+</Tip>

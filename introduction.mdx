@@ -1,0 +1,74 @@
+---
+title: 'Introduction'
+description: 'Radzen Blazor Components is a free, open-source UI component library for Blazor with 100+ native components, multiple themes, and support for Blazor Server, WebAssembly, and .NET MAUI Hybrid.'
+---
+
+Radzen Blazor Components is the most sophisticated free UI component library for Blazor. It ships over 100 components written entirely in C# — no JavaScript framework dependencies, no wrappers — and is MIT licensed for free commercial use.
+
+The library is used by developers at Microsoft, NASA, Porsche, Dell, Siemens, Nokia, DHL, HSBC, Allianz, Accenture, Deloitte, and thousands of other organizations worldwide.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="100+ native components" icon="puzzle-piece">
+    DataGrid, Scheduler, Charts, Forms, Dialogs, Notifications, and more — all written in C# with no JavaScript framework dependencies.
+  </Card>
+  <Card title="Free and open source" icon="code-branch">
+    MIT licensed and free for commercial use. No per-developer fees or runtime royalties. Install from NuGet or build from source.
+  </Card>
+  <Card title="Multiple themes" icon="palette">
+    10 built-in themes with light and dark variants. Full CSS variable customization and a built-in `ThemeService` for runtime switching.
+  </Card>
+  <Card title="Actively maintained" icon="rotate">
+    Frequent releases with new components and features. Short development cycle — new features ship as soon as they are ready.
+  </Card>
+  <Card title="Accessibility" icon="universal-access">
+    WCAG-compliant color mode and right-to-left (RTL) layout support built into the theming system.
+  </Card>
+  <Card title="Community and Pro support" icon="users">
+    Active community forum with 400+ weekly users and an average 2-hour response time. Dedicated Pro support available with guaranteed 24-hour response.
+  </Card>
+</CardGroup>
+
+## Component categories
+
+**Data** — DataGrid, DataList, PivotDataGrid, Pager, Tree, Scheduler, Charts, GaugeCharts
+
+**Forms** — TextBox, TextArea, Password, Numeric, DatePicker, TimePicker, ColorPicker, Dropdown, AutoComplete, ListBox, CheckBox, RadioButtonList, Switch, Slider, Rating, FileInput, HtmlEditor
+
+**Layout** — Card, Panel, Tabs, Accordion, Splitter, Steps, Dialog, Fieldset
+
+**Navigation** — Menu, ContextMenu, PanelMenu, Breadcrumb, Link, TreeView
+
+**Feedback** — Notification, Alert, ProgressBar, Badge, Tooltip, Skeleton
+
+## Supported platforms
+
+Radzen Blazor Components supports all major Blazor hosting models:
+
+| Platform | Support |
+|---|---|
+| Blazor Server (.NET 6+) | Full support |
+| Blazor WebAssembly (.NET 6+) | Full support |
+| Blazor WebAssembly standalone | Full support |
+| .NET MAUI Blazor Hybrid | Full support |
+| .NET 8 / 9 / 10 with render modes | Full support |
+
+<Note>
+All interactive features require interactivity to be enabled for the container `.razor` file, or the `@rendermode` attribute of the component to be set to `InteractiveServer`, `InteractiveAuto`, or `InteractiveWebAssembly`. Static render mode (SSR) does not support interactive component features such as Dialog, Notification, Tooltip, and ContextMenu.
+</Note>
+
+## Radzen Blazor Pro
+
+For dedicated support and additional productivity tools, the [Radzen Blazor Pro subscription](https://www.radzen.com/pricing) includes:
+
+- **Radzen Blazor Studio** — standalone Blazor IDE with a WYSIWYG design canvas, database scaffolding, CRUD wizards, app templates, and deployment to IIS and Azure
+- **Radzen Blazor for Visual Studio** — Blazor tooling integrated into Visual Studio
+- **Premium themes** (Fluent, Fluent Dark, Material 3, Material 3 Dark) and theme customization tools
+- **Dedicated support** with a guaranteed 24-hour response time and priority fixes
+
+## Next steps
+
+<Card title="Installation" icon="download" href="/installation">
+  Install the NuGet package and configure your Blazor application to use Radzen components.
+</Card>

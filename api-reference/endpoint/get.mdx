@@ -1,4 +1,25 @@
 ---
-title: 'Get Plants'
-openapi: 'GET /plants'
+title: "Service registration"
+description: "Registering Radzen Blazor services in Program.cs."
 ---
+
+## AddRadzenComponents
+
+`AddRadzenComponents` registers all Radzen services as scoped dependencies:
+
+```csharp
+builder.Services.AddRadzenComponents();
+```
+
+This is equivalent to individually registering:
+
+```csharp
+builder.Services.AddScoped<DialogService>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<TooltipService>();
+builder.Services.AddScoped<ContextMenuService>();
+builder.Services.AddScoped<ThemeService>();
+builder.Services.AddAIChatService();
+```
+
+See [Installation](/installation) for the complete setup guide.

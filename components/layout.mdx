@@ -1,0 +1,329 @@
+---
+title: "Layout"
+description: "Build application shells with RadzenLayout, RadzenHeader, RadzenSidebar, RadzenBody, and RadzenFooter. Includes the 12-column grid system and flexbox stack utilities."
+keywords: ["RadzenLayout", "RadzenHeader", "RadzenSidebar", "RadzenBody", "RadzenFooter", "RadzenRow", "RadzenColumn", "RadzenStack", "layout", "sidebar", "blazor layout"]
+---
+
+## Application shell
+
+`RadzenLayout` is the top-level container for your application. Place it in `MainLayout.razor` and nest `RadzenHeader`, `RadzenSidebar`, `RadzenBody`, and `RadzenFooter` inside it. All sections are optional and can be combined freely. `RadzenLayout` integrates with `ThemeService` to apply the active theme's CSS class automatically.
+
+### Basic layout with sidebar
+
+```razor
+<RadzenLayout>
+    <RadzenHeader>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0">
+            <RadzenSidebarToggle Click="@(() => sidebarExpanded = !sidebarExpanded)" />
+            <RadzenLabel Text="My Application" />
+        </RadzenStack>
+    </RadzenHeader>
+    <RadzenSidebar @bind-Expanded="@sidebarExpanded">
+        <RadzenPanelMenu>
+            <RadzenPanelMenuItem Text="Home" Icon="home" Path="/" />
+            <RadzenPanelMenuItem Text="Orders" Icon="shopping_cart" Path="/orders" />
+            <RadzenPanelMenuItem Text="Settings" Icon="settings" Path="/settings" />
+        </RadzenPanelMenu>
+    </RadzenSidebar>
+    <RadzenBody>
+        @Body
+    </RadzenBody>
+    <RadzenFooter>
+        © 2026 My Company
+    </RadzenFooter>
+</RadzenLayout>
+
+@code {
+    bool sidebarExpanded = true;
+}
+```
+
+<Note>
+When used inside `RadzenLayout`, the default margin and positioning styles of `RadzenHeader`, `RadzenSidebar`, `RadzenBody`, and `RadzenFooter` are overridden automatically so the sections compose correctly. Use the `Style` parameter to further customise dimensions.
+</Note>
+
+### Full-height sidebar
+
+Set `FullHeight="true"` on `RadzenSidebar` to make it span the entire layout height, sitting alongside the header and footer rather than between them.
+
+```razor
+<RadzenLayout>
+    <RadzenHeader>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0">
+            <RadzenSidebarToggle Click="@(() => sidebarExpanded = !sidebarExpanded)" />
+            <RadzenLabel Text="My Application" />
+        </RadzenStack>
+    </RadzenHeader>
+    <RadzenSidebar FullHeight="true" @bind-Expanded="@sidebarExpanded">
+        <RadzenPanelMenu>
+            <RadzenPanelMenuItem Text="Home" Icon="home" Path="/" />
+        </RadzenPanelMenu>
+    </RadzenSidebar>
+    <RadzenBody>
+        @Body
+    </RadzenBody>
+</RadzenLayout>
+
+@code {
+    bool sidebarExpanded = true;
+}
+```
+
+### Right sidebar
+
+Use `Position="SidebarPosition.Right"` to move the sidebar to the right side of the layout. Use `SidebarPosition.End` instead if you need RTL support (End maps to the logical end of the reading direction).
+
+```razor
+<RadzenLayout>
+    <RadzenHeader>...</RadzenHeader>
+    <RadzenBody>@Body</RadzenBody>
+    <RadzenSidebar Position="SidebarPosition.Right" @bind-Expanded="@sidebarExpanded">
+        <div class="rz-p-4">Context panel</div>
+    </RadzenSidebar>
+</RadzenLayout>
+
+@code {
+    bool sidebarExpanded = true;
+}
+```
+
+`SidebarPosition` values:
+
+| Value | Description |
+|-------|-------------|
+| `Start` | Left in LTR, right in RTL (default) |
+| `End` | Right in LTR, left in RTL |
+| `Left` | Always left, ignores text direction |
+| `Right` | Always right, ignores text direction |
+
+---
+
+## RadzenSidebar parameters
+
+<ParamField path="Expanded" type="bool" default="true">
+  Whether the sidebar is currently expanded. Use `@bind-Expanded` for two-way binding.
+</ParamField>
+
+<ParamField path="FullHeight" type="bool" default="false">
+  When `true`, the sidebar spans the full height of the layout including the header and footer regions.
+</ParamField>
+
+<ParamField path="Position" type="SidebarPosition" default="SidebarPosition.Start">
+  Which side of the layout the sidebar appears on. Options: `Start`, `End`, `Left`, `Right`.
+</ParamField>
+
+<ParamField path="Responsive" type="bool" default="true">
+  When `true`, the sidebar collapses automatically on small screens (below `ResponsiveMaxWidth`) and expands on larger screens. Requires the sidebar to be inside `RadzenLayout`.
+</ParamField>
+
+<ParamField path="ResponsiveMaxWidth" type="string" default="768px">
+  The CSS media query max-width breakpoint below which the sidebar collapses in responsive mode.
+</ParamField>
+
+### Toggling the sidebar programmatically
+
+`RadzenSidebar` exposes a `Toggle()` method and an `ExpandedChanged` event. `RadzenSidebarToggle` is a pre-built button that emits a `Click` event — wire it up to toggle the sidebar state:
+
+```razor
+<RadzenSidebarToggle Click="@(() => sidebar.Toggle())" />
+<RadzenSidebar @ref="sidebar" @bind-Expanded="@expanded">
+    ...
+</RadzenSidebar>
+
+@code {
+    RadzenSidebar sidebar = default!;
+    bool expanded = true;
+}
+```
+
+---
+
+## Grid layout: RadzenRow and RadzenColumn
+
+`RadzenRow` and `RadzenColumn` implement a 12-column responsive grid. Place `RadzenColumn` components inside a `RadzenRow`. Column widths are specified as values from 1–12 representing the number of grid columns to span. Columns wrap automatically when their combined sizes exceed 12.
+
+### Basic grid
+
+```razor
+<RadzenRow Gap="1rem">
+    <RadzenColumn Size="4">
+        <RadzenCard>First column</RadzenCard>
+    </RadzenColumn>
+    <RadzenColumn Size="4">
+        <RadzenCard>Second column</RadzenCard>
+    </RadzenColumn>
+    <RadzenColumn Size="4">
+        <RadzenCard>Third column</RadzenCard>
+    </RadzenColumn>
+</RadzenRow>
+```
+
+### Responsive breakpoints
+
+`RadzenColumn` provides breakpoint-specific size properties. Specify widths for each screen size; unspecified breakpoints fall back to the `Size` default.
+
+| Property | Breakpoint |
+|----------|-----------|
+| `SizeXS` | < 576px |
+| `SizeSM` | ≥ 576px |
+| `SizeMD` | ≥ 768px |
+| `SizeLG` | ≥ 1024px |
+| `SizeXL` | ≥ 1280px |
+| `SizeXX` | ≥ 1536px |
+
+```razor
+<RadzenRow Gap="1rem">
+    <RadzenColumn SizeXS="12" SizeSM="6" SizeMD="4" SizeLG="3">
+        <RadzenCard>Responsive card</RadzenCard>
+    </RadzenColumn>
+    <RadzenColumn SizeXS="12" SizeSM="6" SizeMD="4" SizeLG="3">
+        <RadzenCard>Responsive card</RadzenCard>
+    </RadzenColumn>
+    <RadzenColumn SizeXS="12" SizeSM="6" SizeMD="4" SizeLG="3">
+        <RadzenCard>Responsive card</RadzenCard>
+    </RadzenColumn>
+    <RadzenColumn SizeXS="12" SizeSM="6" SizeMD="12" SizeLG="3">
+        <RadzenCard>Responsive card</RadzenCard>
+    </RadzenColumn>
+</RadzenRow>
+```
+
+### Offset and ordering
+
+Use `Offset` to push a column to the right by skipping a number of grid columns. Use `Order` (or `Order{Breakpoint}`) to visually reorder columns without changing markup order.
+
+```razor
+<RadzenRow Gap="1rem">
+    <RadzenColumn Size="6" Offset="3">
+        Centered with 3-column offset on each side
+    </RadzenColumn>
+</RadzenRow>
+
+<RadzenRow Gap="1rem">
+    <RadzenColumn Size="6" Order="2" OrderMD="1">
+        Appears second on mobile, first on medium screens
+    </RadzenColumn>
+    <RadzenColumn Size="6" Order="1" OrderMD="2">
+        Appears first on mobile, second on medium screens
+    </RadzenColumn>
+</RadzenRow>
+```
+
+### RadzenRow parameters
+
+<ParamField path="Gap" type="string">
+  Horizontal spacing between columns. Accepts any CSS length value, for example `"1rem"` or `"16px"`.
+</ParamField>
+
+<ParamField path="RowGap" type="string">
+  Vertical spacing between wrapped rows. Accepts any CSS length value.
+</ParamField>
+
+<ParamField path="AlignItems" type="AlignItems" default="AlignItems.Normal">
+  Cross-axis alignment of columns: `Normal`, `Start`, `Center`, `End`, `Stretch`, `Baseline`.
+</ParamField>
+
+<ParamField path="JustifyContent" type="JustifyContent" default="JustifyContent.Normal">
+  Main-axis distribution: `Normal`, `Start`, `Center`, `End`, `SpaceBetween`, `SpaceAround`, `SpaceEvenly`.
+</ParamField>
+
+---
+
+## Flexbox layout: RadzenStack
+
+`RadzenStack` is a simpler flexbox container for linear layouts that don't need the 12-column grid. It arranges children vertically (default) or horizontally with consistent gap spacing.
+
+```razor
+@* Vertical stack of form fields *@
+<RadzenStack Gap="1rem">
+    <RadzenFormField Text="First name">
+        <RadzenTextBox @bind-Value="@firstName" />
+    </RadzenFormField>
+    <RadzenFormField Text="Last name">
+        <RadzenTextBox @bind-Value="@lastName" />
+    </RadzenFormField>
+</RadzenStack>
+
+@* Horizontal button row aligned to the end *@
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" JustifyContent="JustifyContent.End">
+    <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" />
+    <RadzenButton Text="Save" ButtonStyle="ButtonStyle.Primary" />
+</RadzenStack>
+```
+
+### RadzenStack parameters
+
+<ParamField path="Orientation" type="Orientation" default="Orientation.Vertical">
+  Stack direction. `Vertical` stacks top-to-bottom; `Horizontal` arranges left-to-right.
+</ParamField>
+
+<ParamField path="Gap" type="string">
+  Spacing between child elements. Accepts any CSS length value, for example `"1rem"` or `"8px"`.
+</ParamField>
+
+<ParamField path="Wrap" type="FlexWrap" default="FlexWrap.NoWrap">
+  Whether children wrap to new lines: `NoWrap`, `Wrap`, or `WrapReverse`.
+</ParamField>
+
+<ParamField path="Reverse" type="bool" default="false">
+  When `true`, children render in reverse order without changing their position in markup.
+</ParamField>
+
+<ParamField path="AlignItems" type="AlignItems" default="AlignItems.Normal">
+  Cross-axis alignment of child elements.
+</ParamField>
+
+<ParamField path="JustifyContent" type="JustifyContent" default="JustifyContent.Normal">
+  Main-axis distribution of child elements.
+</ParamField>
+
+---
+
+## Complete MainLayout example
+
+```razor
+@inherits LayoutComponentBase
+
+<RadzenLayout>
+    <RadzenHeader>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0" Style="width: 100%;">
+            <RadzenSidebarToggle Click="@(() => sidebarExpanded = !sidebarExpanded)" />
+            <RadzenLabel Text="Acme Admin" Style="font-size: 1.2rem; font-weight: 600;" />
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Style="margin-left: auto;">
+                <RadzenProfileMenu>
+                    <RadzenProfileMenuItem Text="My Profile" Icon="account_circle" />
+                    <RadzenProfileMenuItem Text="Sign out" Icon="exit_to_app" />
+                </RadzenProfileMenu>
+            </RadzenStack>
+        </RadzenStack>
+    </RadzenHeader>
+    <RadzenSidebar @bind-Expanded="@sidebarExpanded">
+        <RadzenPanelMenu>
+            <RadzenPanelMenuItem Text="Dashboard" Icon="dashboard" Path="/" />
+            <RadzenPanelMenuItem Text="Orders" Icon="shopping_cart" Path="/orders" />
+            <RadzenPanelMenuItem Text="Customers" Icon="people" Path="/customers" />
+            <RadzenPanelMenuItem Text="Reports" Icon="bar_chart" Path="/reports" />
+            <RadzenPanelMenuItem Text="Settings" Icon="settings" Path="/settings" />
+        </RadzenPanelMenu>
+    </RadzenSidebar>
+    <RadzenBody>
+        <RadzenContentContainer Name="main">
+            @Body
+        </RadzenContentContainer>
+    </RadzenBody>
+    <RadzenFooter>
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Style="padding: 0 1rem;">
+            <RadzenLabel Text="© 2026 Acme Corp" />
+            <RadzenLabel Text="v1.0.0" />
+        </RadzenStack>
+    </RadzenFooter>
+</RadzenLayout>
+
+@code {
+    bool sidebarExpanded = true;
+}
+```
+
+<Tip>
+When `RadzenHeader` or `RadzenFooter` are used outside a `RadzenLayout`, they render with `position: fixed`. Inside `RadzenLayout`, they integrate into the layout flow instead.
+</Tip>

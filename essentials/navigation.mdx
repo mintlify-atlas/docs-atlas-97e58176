@@ -1,87 +1,128 @@
 ---
-title: 'Navigation'
-description: 'The navigation field in docs.json defines the pages that go in the navigation menu'
-icon: 'map'
+title: "Component index"
+description: "A complete index of all Radzen Blazor components by category."
 ---
 
-The navigation menu is the list of links on every website.
+## Data display
 
-You will likely update `docs.json` every time you add a new page. Pages do not show up automatically.
+| Component | Description |
+|---|---|
+| `RadzenDataGrid<TItem>` | Full-featured data grid with sorting, filtering, paging, grouping, and editing |
+| `RadzenDataList<TItem>` | List with item template, paging, and LoadData support |
+| `RadzenPivotDataGrid<TItem>` | Pivot table with aggregation |
+| `RadzenTree` | Hierarchical tree view with checkboxes and lazy loading |
+| `RadzenScheduler<TItem>` | Calendar scheduler with day, week, month, and year views |
+| `RadzenGantt<TItem>` | Gantt chart with dependencies and drag-resize |
+| `RadzenChart` | Charting container for all series types |
+| `RadzenArcGauge` | Arc-style gauge chart |
+| `RadzenRadialGauge` | Radial gauge chart |
+| `RadzenLinearGauge` | Linear gauge chart |
+| `RadzenSparkline` | Inline mini-chart |
+| `RadzenSankeyDiagram<TItem>` | Sankey flow diagram |
+| `RadzenSpiderChart` | Radar/spider chart |
 
-## Navigation syntax
+## Form inputs
 
-Our navigation syntax is recursive which means you can make nested navigation groups. You don't need to include `.mdx` in page names.
+| Component | Description |
+|---|---|
+| `RadzenTextBox` | Single-line text input |
+| `RadzenTextArea` | Multi-line text input |
+| `RadzenPassword` | Password input |
+| `RadzenNumeric<TValue>` | Numeric input with format, min, max |
+| `RadzenMask` | Masked text input |
+| `RadzenDropDown<TValue>` | Dropdown select |
+| `RadzenDropDownDataGrid<TValue>` | Dropdown with embedded data grid |
+| `RadzenAutoComplete` | Autocomplete text input |
+| `RadzenListBox<TValue>` | Scrollable list with multi-select |
+| `RadzenCheckBox<TValue>` | Checkbox |
+| `RadzenCheckBoxList<TValue>` | List of checkboxes |
+| `RadzenRadioButtonList<TValue>` | List of radio buttons |
+| `RadzenSwitch` | Toggle switch |
+| `RadzenSlider<TValue>` | Range slider |
+| `RadzenRating` | Star rating input |
+| `RadzenSelectBar<TValue>` | Segmented select bar |
+| `RadzenDatePicker<TValue>` | Date and time picker |
+| `RadzenTimeSpanPicker` | TimeSpan picker |
+| `RadzenColorPicker` | Color picker |
+| `RadzenFileInput<TValue>` | File input (base64/byte array) |
+| `RadzenUpload` | File upload with server endpoint |
+| `RadzenHtmlEditor` | Rich text (WYSIWYG) editor |
+| `RadzenSecurityCode` | One-time code input |
 
-<CodeGroup>
+## Layout
 
-```json Regular Navigation
-"navigation": {
-  "tabs": [
-    {
-      "tab": "Docs",
-      "groups": [
-        {
-          "group": "Getting Started",
-          "pages": ["quickstart"]
-        }
-      ]
-    }
-  ]
-}
-```
+| Component | Description |
+|---|---|
+| `RadzenLayout` | Application shell container |
+| `RadzenHeader` | Top header bar |
+| `RadzenSidebar` | Side navigation panel |
+| `RadzenBody` | Main content area |
+| `RadzenFooter` | Bottom footer |
+| `RadzenRow` | 12-column grid row |
+| `RadzenColumn` | Responsive grid column |
+| `RadzenStack` | Flexbox layout stack |
+| `RadzenCard` | Content card container |
+| `RadzenCardGroup` | Grid of cards |
+| `RadzenPanel` | Collapsible panel with header |
+| `RadzenFieldset` | Form group with legend |
+| `RadzenTabs` | Tabbed content area |
+| `RadzenAccordion` | Collapsible accordion |
+| `RadzenSplitter` | Resizable split panes |
+| `RadzenTable` | HTML table with semantic markup |
+| `RadzenTimeline` | Vertical or horizontal timeline |
+| `RadzenCarousel` | Slideshow carousel |
+| `RadzenSplitButton` | Button with dropdown actions |
+| `RadzenPickList` | Dual-list transfer widget |
 
-```json Nested Navigation
-"navigation": {
-  "tabs": [
-    {
-      "tab": "Docs",
-      "groups": [
-        {
-          "group": "Getting Started",
-          "pages": [
-            "quickstart",
-            {
-              "group": "Nested Reference Pages",
-              "pages": ["nested-reference-page"]
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
+## Navigation
 
-</CodeGroup>
+| Component | Description |
+|---|---|
+| `RadzenMenu` | Top navigation menu bar |
+| `RadzenPanelMenu` | Sidebar navigation with nesting |
+| `RadzenContextMenu` | Right-click context menu |
+| `RadzenProfileMenu` | User profile dropdown |
+| `RadzenFabMenu` | Floating action button menu |
+| `RadzenBreadCrumb` | Breadcrumb trail |
+| `RadzenSteps` | Step-by-step wizard |
+| `RadzenPager` | Pagination controls |
+| `RadzenLink` | Styled hyperlink |
+| `RadzenToc` | Table of contents |
 
-## Folders
+## Feedback
 
-Simply put your MDX files in folders and update the paths in `docs.json`.
+| Component | Description |
+|---|---|
+| `RadzenDialog` | Modal dialog outlet |
+| `RadzenNotification` | Toast notification outlet |
+| `RadzenAlert` | Inline alert banner |
+| `RadzenBadge` | Status badge or pill |
+| `RadzenTooltip` | Tooltip outlet |
+| `RadzenProgressBar` | Linear progress indicator |
+| `RadzenProgressBarCircular` | Circular progress indicator |
+| `RadzenSkeleton` | Loading skeleton placeholder |
 
-For example, to have a page at `https://yoursite.com/your-folder/your-page` you would make a folder called `your-folder` containing an MDX file called `your-page.mdx`.
+## Utility
 
-<Warning>
-
-You cannot use `api` for the name of a folder unless you nest it inside another folder. Mintlify uses Next.js which reserves the top-level `api` folder for internal server calls. A folder name such as `api-reference` would be accepted.
-
-</Warning>
-
-```json Navigation With Folder
-"navigation": {
-  "tabs": [
-    {
-      "tab": "Docs",
-      "groups": [
-        {
-          "group": "Group Name",
-          "pages": ["your-folder/your-page"]
-        }
-      ]
-    }
-  ]
-}
-```
-
-## Hidden pages
-
-MDX files not included in `docs.json` will not show up in the sidebar but are accessible through the search bar and by linking directly to them.
+| Component | Description |
+|---|---|
+| `RadzenTheme` | Theme CSS loader |
+| `RadzenComponents` | Outlet for dialog, tooltip, notification, context menu |
+| `RadzenButton` | Button with styles and busy state |
+| `RadzenToggleButton` | Toggle button |
+| `RadzenIcon` | Material icon |
+| `RadzenImage` | Responsive image |
+| `RadzenLabel` | Form label |
+| `RadzenBadge` | Inline badge/chip |
+| `RadzenMarkdown` | Markdown renderer |
+| `RadzenGravatar` | Gravatar avatar image |
+| `RadzenBarcode` | Barcode renderer |
+| `RadzenQRCode` | QR code renderer |
+| `RadzenGoogleMap` | Google Maps embed |
+| `RadzenSSRSViewer` | SSRS report viewer |
+| `RadzenAIChat` | AI streaming chat interface |
+| `RadzenChat` | Chat UI component |
+| `RadzenSpeechToTextButton` | Voice-to-text input button |
+| `RadzenDropZone<TItem>` | Drag-and-drop drop zone |
+| `RadzenMediaQuery` | Responsive breakpoint query |
+| `RadzenAppearanceToggle` | Light/dark mode toggle |

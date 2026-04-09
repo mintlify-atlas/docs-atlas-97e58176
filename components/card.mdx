@@ -1,0 +1,343 @@
+---
+title: "Cards & Panels"
+description: "Container components for grouping content: RadzenCard, RadzenCardGroup, RadzenPanel, and RadzenFieldset."
+keywords: ["RadzenCard", "RadzenCardGroup", "RadzenPanel", "RadzenFieldset", "card", "panel", "fieldset", "collapsible", "blazor"]
+---
+
+## RadzenCard
+
+`RadzenCard` is a styled container for grouping related content such as images, text, and actions. It supports four visual variants controlled by the `Variant` parameter.
+
+### Basic card
+
+```razor
+<RadzenCard>
+    <RadzenText TextStyle="TextStyle.H6">Card title</RadzenText>
+    <RadzenText TextStyle="TextStyle.Body2">
+        This card displays a summary of related information in a contained, elevated surface.
+    </RadzenText>
+</RadzenCard>
+```
+
+### Card variants
+
+<Tabs>
+  <Tab title="Filled">
+    ```razor
+    <RadzenCard Variant="Variant.Filled">
+        Filled card — solid background with elevation (default).
+    </RadzenCard>
+    ```
+  </Tab>
+  <Tab title="Flat">
+    ```razor
+    <RadzenCard Variant="Variant.Flat">
+        Flat card — subtle background, no elevation.
+    </RadzenCard>
+    ```
+  </Tab>
+  <Tab title="Outlined">
+    ```razor
+    <RadzenCard Variant="Variant.Outlined">
+        Outlined card — border only, no background fill.
+    </RadzenCard>
+    ```
+  </Tab>
+  <Tab title="Text">
+    ```razor
+    <RadzenCard Variant="Variant.Text">
+        Text card — minimal styling, no border or background.
+    </RadzenCard>
+    ```
+  </Tab>
+</Tabs>
+
+### Product card example
+
+```razor
+<RadzenCard Variant="Variant.Outlined" Style="max-width: 320px;">
+    <RadzenImage Path="/images/product.jpg"
+                 Style="width: 100%; height: 180px; object-fit: cover; border-radius: 4px;" />
+    <RadzenStack Gap="0.5rem" Style="margin-top: 1rem;">
+        <RadzenText TextStyle="TextStyle.H6">Product Name</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-text-secondary-color);">
+            A short description of this product.
+        </RadzenText>
+        <RadzenStack Orientation="Orientation.Horizontal"
+                     JustifyContent="JustifyContent.SpaceBetween"
+                     AlignItems="AlignItems.Center">
+            <RadzenText TextStyle="TextStyle.H5">$29.99</RadzenText>
+            <RadzenButton Text="Add to cart" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" />
+        </RadzenStack>
+    </RadzenStack>
+</RadzenCard>
+```
+
+### RadzenCard parameters
+
+<ParamField path="Variant" type="Variant" default="Variant.Filled">
+  Visual design of the card. Options: `Filled`, `Flat`, `Outlined`, `Text`.
+</ParamField>
+
+<ParamField path="Style" type="string">
+  Inline CSS style applied to the card element.
+</ParamField>
+
+<ParamField path="ChildContent" type="RenderFragment">
+  Content rendered inside the card.
+</ParamField>
+
+---
+
+## RadzenCardGroup
+
+`RadzenCardGroup` arranges a set of cards into a horizontal group where cards share borders and appear as a cohesive unit. It is responsive by default: cards stack vertically on small screens and display inline on larger screens.
+
+```razor
+<RadzenCardGroup>
+    <RadzenCard>
+        <RadzenText TextStyle="TextStyle.H6">Plan A</RadzenText>
+        <RadzenText>$9/month</RadzenText>
+    </RadzenCard>
+    <RadzenCard>
+        <RadzenText TextStyle="TextStyle.H6">Plan B</RadzenText>
+        <RadzenText>$19/month</RadzenText>
+    </RadzenCard>
+    <RadzenCard>
+        <RadzenText TextStyle="TextStyle.H6">Plan C</RadzenText>
+        <RadzenText>$49/month</RadzenText>
+    </RadzenCard>
+</RadzenCardGroup>
+```
+
+### RadzenCardGroup parameters
+
+<ParamField path="Responsive" type="bool" default="true">
+  When `true`, the group expands horizontally on larger displays and stacks vertically on touch devices. Set to `false` to always display inline.
+</ParamField>
+
+---
+
+## RadzenPanel
+
+`RadzenPanel` is a collapsible content container with distinct header, body, summary, and footer sections. It is suited for settings panels, detail drawers, or any grouped content the user may want to hide.
+
+### Basic collapsible panel
+
+```razor
+<RadzenPanel Text="Advanced Options" Icon="settings" AllowCollapse="true">
+    <RadzenStack Gap="0.75rem">
+        <RadzenCheckBox @bind-Value="@enableLogging" Name="logging" />
+        <RadzenLabel Text="Enable logging" Component="logging" />
+        <RadzenCheckBox @bind-Value="@enableCaching" Name="caching" />
+        <RadzenLabel Text="Enable caching" Component="caching" />
+    </RadzenStack>
+</RadzenPanel>
+
+@code {
+    bool enableLogging = false;
+    bool enableCaching = true;
+}
+```
+
+### Panel with custom header, summary, and footer
+
+```razor
+<RadzenPanel AllowCollapse="true" @bind-Collapsed="@isCollapsed"
+             Expand="@(() => Console.WriteLine("Expanded"))"
+             Collapse="@(() => Console.WriteLine("Collapsed"))">
+    <HeaderTemplate>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenIcon Icon="info" />
+            <RadzenText TextStyle="TextStyle.Subtitle1">Order Details</RadzenText>
+        </RadzenStack>
+    </HeaderTemplate>
+    <ChildContent>
+        <RadzenStack Gap="0.5rem">
+            <RadzenText>Order #12345 — shipped on 2026-04-01</RadzenText>
+            <RadzenText>Tracking: AB123456789</RadzenText>
+        </RadzenStack>
+    </ChildContent>
+    <SummaryTemplate>
+        <RadzenText TextStyle="TextStyle.Caption" Style="color: var(--rz-text-secondary-color);">
+            Click the header to view order details
+        </RadzenText>
+    </SummaryTemplate>
+    <FooterTemplate>
+        <RadzenButton Text="View invoice" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" />
+    </FooterTemplate>
+</RadzenPanel>
+
+@code {
+    bool isCollapsed = false;
+}
+```
+
+<Note>
+`SummaryTemplate` is shown only when the panel is collapsed. `FooterTemplate` is always visible regardless of the collapsed state.
+</Note>
+
+### RadzenPanel parameters
+
+<ParamField path="AllowCollapse" type="bool" default="false">
+  When `true`, clicking the header toggles the panel between expanded and collapsed states.
+</ParamField>
+
+<ParamField path="Collapsed" type="bool" default="false">
+  Whether the panel is currently collapsed. Use `@bind-Collapsed` for two-way binding.
+</ParamField>
+
+<ParamField path="Text" type="string">
+  Text displayed in the panel header. Ignored when `HeaderTemplate` is set.
+</ParamField>
+
+<ParamField path="Icon" type="string">
+  Material Symbols icon name shown in the header, for example `"settings"` or `"info"`.
+</ParamField>
+
+<ParamField path="IconColor" type="string">
+  CSS color value for the header icon.
+</ParamField>
+
+<ParamField path="HeaderTemplate" type="RenderFragment">
+  Custom content for the panel header. When provided, `Text` and `Icon` are ignored.
+</ParamField>
+
+<ParamField path="SummaryTemplate" type="RenderFragment">
+  Content rendered below the header when the panel is collapsed.
+</ParamField>
+
+<ParamField path="FooterTemplate" type="RenderFragment">
+  Content rendered at the bottom of the panel, always visible.
+</ParamField>
+
+<ParamField path="Expand" type="EventCallback">
+  Raised when the panel is expanded from a collapsed state.
+</ParamField>
+
+<ParamField path="Collapse" type="EventCallback">
+  Raised when the panel is collapsed from an expanded state.
+</ParamField>
+
+---
+
+## RadzenFieldset
+
+`RadzenFieldset` semantically groups related form fields with a legend and a border. It maps to the HTML `<fieldset>` element and improves form accessibility by announcing the group legend to screen readers. It also supports optional collapse behaviour like `RadzenPanel`.
+
+### Basic fieldset
+
+```razor
+<RadzenFieldset Text="Personal Information">
+    <RadzenStack Gap="1rem">
+        <RadzenFormField Text="First name">
+            <RadzenTextBox @bind-Value="@model.FirstName" />
+        </RadzenFormField>
+        <RadzenFormField Text="Last name">
+            <RadzenTextBox @bind-Value="@model.LastName" />
+        </RadzenFormField>
+        <RadzenFormField Text="Email">
+            <RadzenTextBox @bind-Value="@model.Email" />
+        </RadzenFormField>
+    </RadzenStack>
+</RadzenFieldset>
+```
+
+### Collapsible fieldset
+
+```razor
+<RadzenFieldset Text="Advanced Settings" Icon="settings" AllowCollapse="true" Collapsed="true">
+    <RadzenStack Gap="1rem">
+        <RadzenFormField Text="API endpoint">
+            <RadzenTextBox @bind-Value="@apiEndpoint" />
+        </RadzenFormField>
+        <RadzenFormField Text="Timeout (ms)">
+            <RadzenNumeric @bind-Value="@timeout" Min="1000" Max="30000" />
+        </RadzenFormField>
+    </RadzenStack>
+</RadzenFieldset>
+
+@code {
+    string apiEndpoint = "https://api.example.com";
+    int timeout = 5000;
+}
+```
+
+### Complex form with multiple fieldsets
+
+```razor
+<RadzenTemplateForm TItem="RegistrationModel" Data="@model" Submit="@OnSubmit">
+    <RadzenStack Gap="1.5rem">
+        <RadzenFieldset Text="Account">
+            <RadzenStack Gap="1rem">
+                <RadzenFormField Text="Username">
+                    <RadzenTextBox @bind-Value="@model.Username" />
+                </RadzenFormField>
+                <RadzenFormField Text="Password">
+                    <RadzenPassword @bind-Value="@model.Password" />
+                </RadzenFormField>
+            </RadzenStack>
+        </RadzenFieldset>
+
+        <RadzenFieldset Text="Billing Address">
+            <RadzenStack Gap="1rem">
+                <RadzenFormField Text="Street">
+                    <RadzenTextBox @bind-Value="@model.Street" />
+                </RadzenFormField>
+                <RadzenRow Gap="1rem">
+                    <RadzenColumn Size="8">
+                        <RadzenFormField Text="City">
+                            <RadzenTextBox @bind-Value="@model.City" />
+                        </RadzenFormField>
+                    </RadzenColumn>
+                    <RadzenColumn Size="4">
+                        <RadzenFormField Text="ZIP">
+                            <RadzenTextBox @bind-Value="@model.Zip" />
+                        </RadzenFormField>
+                    </RadzenColumn>
+                </RadzenRow>
+            </RadzenStack>
+        </RadzenFieldset>
+
+        <RadzenButton ButtonType="ButtonType.Submit" Text="Register" ButtonStyle="ButtonStyle.Primary" />
+    </RadzenStack>
+</RadzenTemplateForm>
+```
+
+### RadzenFieldset parameters
+
+<ParamField path="Text" type="string">
+  Legend text displayed at the top of the fieldset border.
+</ParamField>
+
+<ParamField path="Icon" type="string">
+  Material Symbols icon name shown in the legend.
+</ParamField>
+
+<ParamField path="IconColor" type="string">
+  CSS color value for the legend icon.
+</ParamField>
+
+<ParamField path="AllowCollapse" type="bool" default="false">
+  When `true`, users can click the legend to collapse or expand the fieldset.
+</ParamField>
+
+<ParamField path="Collapsed" type="bool" default="false">
+  Initial collapsed state of the fieldset when `AllowCollapse` is `true`.
+</ParamField>
+
+<ParamField path="HeaderTemplate" type="RenderFragment">
+  Custom content for the legend area. When set, `Text` and `Icon` are ignored.
+</ParamField>
+
+<ParamField path="SummaryTemplate" type="RenderFragment">
+  Content shown in place of the body when the fieldset is collapsed.
+</ParamField>
+
+<ParamField path="Expand" type="EventCallback">
+  Raised when the fieldset is expanded.
+</ParamField>
+
+<ParamField path="Collapse" type="EventCallback">
+  Raised when the fieldset is collapsed.
+</ParamField>

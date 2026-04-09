@@ -1,0 +1,336 @@
+---
+title: 'Theming'
+description: 'Apply a theme to your Radzen Blazor application, switch themes at runtime, enable WCAG accessibility mode, support right-to-left layouts, and persist the active theme across requests.'
+---
+
+Radzen Blazor Components ships with 10 built-in themes, each available in light and dark variants. Free themes are MIT licensed and distributed with the package. Premium themes require an active [Radzen Blazor subscription](https://www.radzen.com/pricing).
+
+## Available themes
+
+### Free themes
+
+| Display name | Theme value |
+|---|---|
+| Material | `material` |
+| Material Dark | `material-dark` |
+| Standard | `standard` |
+| Standard Dark | `standard-dark` |
+| Default | `default` |
+| Dark | `dark` |
+| Humanistic | `humanistic` |
+| Humanistic Dark | `humanistic-dark` |
+| Software | `software` |
+| Software Dark | `software-dark` |
+
+### Premium themes
+
+Premium themes are included with [Radzen Blazor Pro](https://www.radzen.com/pricing).
+
+| Display name | Theme value |
+|---|---|
+| Fluent | `fluent` |
+| Fluent Dark | `fluent-dark` |
+| Material 3 | `material3` |
+| Material 3 Dark | `material3-dark` |
+
+## Setting the initial theme
+
+Add `<RadzenTheme>` to the `<head>` element of your application's host file. Pass the `Theme` parameter using one of the theme values from the table above.
+
+For .NET 8 and later, add this to `App.razor`:
+
+```razor
+<RadzenTheme Theme="material" @rendermode="InteractiveAuto" />
+```
+
+<Tip>
+Set `@rendermode` to the render mode of your application (`InteractiveServer`, `InteractiveWebAssembly`, or `InteractiveAuto`). If you do not need to switch themes at runtime, you can omit the `@rendermode` attribute and `RadzenTheme` will work in static SSR mode.
+</Tip>
+
+For .NET 7 Blazor Server, add to `Pages/_Host.cshtml`:
+
+```html
+<component type="typeof(RadzenTheme)" render-mode="ServerPrerendered" param-Theme="@("material")" />
+```
+
+For standalone WebAssembly, add inside `<HeadContent>` in `MainLayout.razor`:
+
+```razor
+<HeadContent>
+    <RadzenTheme Theme="material" />
+</HeadContent>
+```
+
+`RadzenTheme` requires `ThemeService` to be registered, which happens automatically when you call `AddRadzenComponents()` in `Program.cs`:
+
+```csharp
+builder.Services.AddRadzenComponents();
+```
+
+## Switching themes at runtime
+
+`ThemeService` is a scoped service that manages the active theme and notifies components when it changes. Inject it into any component or page and call `SetTheme` to change the active theme.
+
+### Change the theme
+
+```razor
+@inject ThemeService ThemeService
+
+<RadzenDropDown Data="@themes" @bind-Value="@selectedTheme" Change="@OnThemeChanged" />
+
+@code {
+    string selectedTheme = "material";
+
+    string[] themes = [
+        "material", "material-dark",
+        "standard", "standard-dark",
+        "default", "dark",
+        "humanistic", "humanistic-dark",
+        "software", "software-dark"
+    ];
+
+    void OnThemeChanged(object value)
+    {
+        ThemeService.SetTheme(selectedTheme);
+    }
+}
+```
+
+### Set theme with options
+
+Use `ThemeOptions` to change the theme, WCAG mode, and RTL direction in a single call:
+
+```csharp
+ThemeService.SetTheme(new ThemeOptions
+{
+    Theme = "material",
+    Wcag = true,
+    RightToLeft = false,
+    TriggerChange = true
+});
+```
+
+`TriggerChange` controls whether the `ThemeChanged` event fires and whether the browser immediately updates the loaded CSS. Set it to `false` when initializing the theme from a cookie or query string during server-side prerendering to avoid triggering an unnecessary re-render.
+
+### React to theme changes
+
+Subscribe to `ThemeService.ThemeChanged` to execute code whenever the theme changes:
+
+```razor
+@inject ThemeService ThemeService
+@implements IDisposable
+
+@code {
+    protected override void OnInitialized()
+    {
+        ThemeService.ThemeChanged += OnThemeChanged;
+    }
+
+    void OnThemeChanged()
+    {
+        // The theme has changed. ThemeService.Theme holds the new value.
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        ThemeService.ThemeChanged -= OnThemeChanged;
+    }
+}
+```
+
+## WCAG accessibility mode
+
+Each free theme ships a supplemental CSS file that raises color contrast ratios to meet [WCAG 2.1 AA](https://www.w3.org/TR/WCAG21/) requirements. Enable it by passing `Wcag = true` on the `<RadzenTheme>` component or through `ThemeService`:
+
+```razor
+<RadzenTheme Theme="material" Wcag="true" @rendermode="InteractiveAuto" />
+```
+
+Or toggle it at runtime:
+
+```csharp
+ThemeService.SetWcag(true);
+```
+
+Or include it in a full options call:
+
+```csharp
+ThemeService.SetTheme(new ThemeOptions
+{
+    Theme = "standard",
+    Wcag = true,
+    TriggerChange = true
+});
+```
+
+## Right-to-left (RTL) support
+
+Enable RTL layout direction through `ThemeService`:
+
+```csharp
+ThemeService.SetRightToLeft(true);
+```
+
+Or combine with other options:
+
+```csharp
+ThemeService.SetTheme(new ThemeOptions
+{
+    Theme = "material",
+    RightToLeft = true,
+    TriggerChange = true
+});
+```
+
+<Note>
+Changing `RightToLeft` triggers a full page reload via `NavigationManager.NavigateTo` with `forceLoad: true` when using `QueryStringThemeService`, because the direction change affects the document-level `dir` attribute and requires a complete re-render of the layout.
+</Note>
+
+## Persisting the theme across requests
+
+By default, `ThemeService` holds the active theme in memory for the current scoped session. Radzen provides two built-in services for persisting the theme across page navigations and browser sessions.
+
+### CookieThemeService
+
+`CookieThemeService` stores the active theme in a browser cookie. It reads the cookie on startup to restore the previous theme and writes a new cookie whenever `ThemeChanged` fires.
+
+Register it in `Program.cs`:
+
+```csharp
+builder.Services.AddRadzenComponents();
+builder.Services.AddRadzenCookieThemeService(options =>
+{
+    options.Name = "MyApplicationTheme"; // Cookie name
+    options.Duration = TimeSpan.FromDays(365); // Cookie expiry
+});
+```
+
+Register it in all `Program.cs` files in your application (both server and client projects if you have a hosted WebAssembly setup).
+
+Inject `CookieThemeService` into `MainLayout.razor` to activate it for the current scope:
+
+```razor
+@inject CookieThemeService CookieThemeService
+```
+
+For .NET 8 and later, read the cookie during server-side prerendering in `App.razor` to apply the saved theme before the first render:
+
+```razor
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; }
+
+    [Inject]
+    private ThemeService ThemeService { get; set; }
+
+    [Inject]
+    private IOptions<CookieThemeServiceOptions> Options { get; set; }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        if (HttpContext != null)
+        {
+            var theme = HttpContext.Request.Cookies["MyApplicationTheme"];
+
+            if (!string.IsNullOrEmpty(theme))
+            {
+                ThemeService.SetTheme(theme, false);
+            }
+            else
+            {
+                HttpContext.Response.Cookies.Append(
+                    "MyApplicationTheme",
+                    "material",
+                    new CookieOptions
+                    {
+                        Secure = Options.Value.IsSecure,
+                        Expires = DateTimeOffset.Now.Add(Options.Value.Duration)
+                    });
+            }
+        }
+    }
+}
+```
+
+For .NET 7 Blazor Server, read the cookie in `_Host.cshtml` instead:
+
+```csharp
+@inject Radzen.ThemeService ThemeService
+@{
+    var theme = HttpContext.Request.Cookies["MyApplicationTheme"];
+
+    if (!string.IsNullOrEmpty(theme))
+    {
+        ThemeService.SetTheme(theme, true);
+    }
+}
+```
+
+#### CookieThemeServiceOptions
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `Name` | `string` | `"Theme"` | The cookie name. |
+| `Duration` | `TimeSpan` | 365 days | How long the cookie is valid. |
+| `IsSecure` | `bool` | `false` | Set the `Secure` flag on the cookie. |
+| `SameSite` | `CookieSameSiteMode?` | `null` | `None`, `Lax`, or `Strict`. |
+
+### QueryStringThemeService
+
+`QueryStringThemeService` encodes the active theme, WCAG setting, and RTL direction as query string parameters on every URL. The browser URL always reflects the current theme state, which makes themed URLs shareable and bookmarkable.
+
+Register it in `Program.cs`:
+
+```csharp
+builder.Services.AddRadzenComponents();
+builder.Services.AddRadzenQueryStringThemeService();
+```
+
+To customize the parameter names:
+
+```csharp
+builder.Services.AddRadzenQueryStringThemeService(options =>
+{
+    options.ThemeParameter = "theme";   // default: "theme"
+    options.WcagParameter = "wcag";     // default: "wcag"
+    options.RightToLeftParameter = "rtl"; // default: "rtl"
+});
+```
+
+When the theme changes, `QueryStringThemeService` automatically updates the URL. For example, switching to `standard` with WCAG enabled produces a URL like:
+
+```
+https://your-app.example.com/page?theme=standard&wcag=true
+```
+
+<Note>
+`QueryStringThemeService` registers a location-changing handler to propagate theme query parameters to new URLs during client-side navigation. During server-side prerendering (SSR), the handler is not registered because `HttpNavigationManager` does not support `RegisterLocationChangingHandler`.
+</Note>
+
+## CSS variable customization
+
+All Radzen themes are built on CSS custom properties (variables). You can override any variable in your own stylesheet to customize colors, border radii, spacing, and typography without modifying the theme files.
+
+Common variables shared across all themes:
+
+```css
+:root {
+  --rz-primary: #4340d2;           /* Primary action color */
+  --rz-secondary: #e31c65;         /* Secondary action color */
+  --rz-base-background-color: #f5f5f5; /* Page background */
+  --rz-content-background-color: #ffffff; /* Card/panel background */
+  --rz-text-title-color: #212121;  /* Heading text color */
+  --rz-text-color: #bdbdbd;        /* Body text color */
+  --rz-border-radius: 4px;         /* Default border radius */
+  --rz-button-border-radius: 2px;  /* Button border radius */
+}
+```
+
+Place your overrides in a CSS file that loads after the Radzen theme stylesheet. The Radzen theme CSS loads via `<RadzenTheme>`, so your application stylesheet (added after the theme) will take precedence.
+
+<Tip>
+Radzen Blazor Studio's Appearance panel provides a visual interface for customizing CSS variables in real time, with live preview and export to your project. This feature is available with a [Radzen Blazor Pro subscription](https://www.radzen.com/pricing).
+</Tip>

@@ -1,0 +1,154 @@
+---
+title: "Notification"
+description: "Use RadzenNotification with NotificationService to display toast-style messages with configurable severity, duration, position, and custom content."
+---
+
+`RadzenNotification` renders toast-style messages that appear on screen for a configurable duration. Messages are dispatched via `NotificationService`, keeping the notification host decoupled from individual components.
+
+## Setup
+
+`NotificationService` is registered automatically with `AddRadzenComponents()`. Add `<RadzenComponents />` once in your main layout to mount the notification host.
+
+```razor MainLayout.razor
+@inherits LayoutComponentBase
+
+<RadzenComponents />
+
+<article>
+    @Body
+</article>
+```
+
+Inject `NotificationService` wherever you need to send notifications.
+
+```razor
+@inject NotificationService NotificationService
+```
+
+## Showing a notification
+
+Call `Notify()` with a `NotificationMessage` to display a toast.
+
+```razor
+@inject NotificationService NotificationService
+
+<RadzenButton Text="Save" Click="@Save" />
+
+@code {
+    void Save()
+    {
+        // ... save logic ...
+
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Success,
+            Summary  = "Saved",
+            Detail   = "Your changes have been saved.",
+            Duration = 4000
+        });
+    }
+}
+```
+
+You can also use the shorthand overload:
+
+```csharp
+NotificationService.Notify(
+    severity:     NotificationSeverity.Info,
+    summary:      "Loading",
+    detail:       "Fetching records from the server…",
+    duration:     3000
+);
+```
+
+## NotificationSeverity
+
+| Value     | Use case                                   |
+|-----------|--------------------------------------------|
+| `Info`    | Neutral informational messages (default)   |
+| `Success` | Completed operations                       |
+| `Warning` | Non-critical issues that need attention    |
+| `Error`   | Failed operations or critical problems     |
+
+## NotificationMessage properties
+
+<ParamField path="Severity" type="NotificationSeverity" default="Info">
+  Visual severity level. Controls the icon and color of the notification.
+</ParamField>
+
+<ParamField path="Summary" type="string">
+  Short heading text displayed prominently in the notification.
+</ParamField>
+
+<ParamField path="Detail" type="string">
+  Longer body text shown below the summary.
+</ParamField>
+
+<ParamField path="Duration" type="double" default="3000">
+  Time in milliseconds before the notification auto-dismisses. Set to `null` for a persistent notification that stays until the user closes it.
+</ParamField>
+
+<ParamField path="CloseOnClick" type="boolean" default="false">
+  Dismiss the notification when the user clicks anywhere on it.
+</ParamField>
+
+<ParamField path="ShowProgress" type="boolean" default="false">
+  Show a progress bar that depletes over the notification's duration.
+</ParamField>
+
+<ParamField path="Click" type="Action<NotificationMessage>">
+  Callback invoked when the user clicks the notification.
+</ParamField>
+
+<ParamField path="Close" type="Action<NotificationMessage>">
+  Callback invoked when the notification is closed, either by the user or after the duration expires.
+</ParamField>
+
+<ParamField path="Payload" type="object">
+  Arbitrary data attached to the message. Retrieve it inside the `Click` or `Close` callback.
+</ParamField>
+
+## Notification position
+
+Position the notification container by setting the `Style` property directly on `NotificationMessage`. Common values rely on fixed positioning via the `RadzenNotification` component's default CSS. To change the position for all notifications, override the `rz-notification-container` CSS class in your stylesheet.
+
+```razor
+NotificationService.Notify(new NotificationMessage
+{
+    Severity = NotificationSeverity.Warning,
+    Summary  = "Session expiring",
+    Detail   = "You will be logged out in 5 minutes.",
+    Duration = 10000,
+    Style    = "position: fixed; top: 1rem; left: 50%; transform: translateX(-50%);"
+});
+```
+
+## Custom notification content
+
+Use `SummaryContent` and `DetailContent` render fragments to render arbitrary markup inside the notification's summary and detail areas.
+
+```razor
+@inject NotificationService NotificationService
+
+<RadzenButton Text="Show custom notification" Click="@ShowCustom" />
+
+@code {
+    void ShowCustom()
+    {
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Info,
+            Duration = 6000,
+            SummaryContent = ns => @<RadzenText TextStyle="TextStyle.H6">New message</RadzenText>,
+            DetailContent  = ns => @<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+                <RadzenIcon Icon="mail" />
+                <span>You have an unread message from Alice.</span>
+            </RadzenStack>
+        });
+    }
+}
+```
+
+<Note>
+  `NotificationService` deduplicates identical messages: calling `Notify()` with the same `Severity`, `Summary`, `Detail`, and `Duration` twice will only add the message once. Create a new `NotificationMessage` instance for each distinct notification event.
+</Note>

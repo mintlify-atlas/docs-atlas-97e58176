@@ -1,0 +1,194 @@
+---
+title: "Progress Bar"
+description: "RadzenProgressBar and RadzenProgressBarCircular display determinate and indeterminate progress indicators for file uploads, data loading, and multi-step workflows."
+---
+
+Radzen provides two progress components: `RadzenProgressBar` (linear) and `RadzenProgressBarCircular` (circular ring). Both support determinate mode (specific progress value) and indeterminate mode (animated, unknown duration).
+
+## RadzenProgressBar
+
+### Determinate mode
+
+Bind `Value` to a `double` between `Min` (default `0`) and `Max` (default `100`). The bar fills proportionally.
+
+```razor
+<RadzenProgressBar Value="@progress"
+                   Max="100"
+                   ShowValue="true"
+                   ProgressBarStyle="ProgressBarStyle.Primary" />
+
+@code {
+    double progress = 65;
+}
+```
+
+Use `@bind-Value` to keep the progress value in sync with external state:
+
+```razor
+<RadzenProgressBar @bind-Value="uploadProgress" />
+
+@code {
+    double uploadProgress = 0;
+
+    async Task StartUpload()
+    {
+        for (int i = 0; i <= 100; i += 10)
+        {
+            uploadProgress = i;
+            await Task.Delay(200);
+        }
+    }
+}
+```
+
+### Indeterminate mode
+
+When the completion time is unknown, use `ProgressBarMode.Indeterminate`. The bar animates continuously without a progress value.
+
+```razor
+@if (isLoading)
+{
+    <RadzenProgressBar Mode="ProgressBarMode.Indeterminate"
+                       ProgressBarStyle="ProgressBarStyle.Info"
+                       ShowValue="false" />
+}
+```
+
+### Custom range and unit
+
+Set `Min` and `Max` to a custom scale. Use `Unit` to display a different suffix after the value.
+
+```razor
+<RadzenProgressBar Value="@downloaded"
+                   Min="0"
+                   Max="@totalBytes"
+                   Unit=" MB"
+                   ShowValue="true"
+                   ProgressBarStyle="ProgressBarStyle.Success" />
+```
+
+### ProgressBarStyle options
+
+| Value       | Color                      |
+|-------------|----------------------------|
+| `Primary`   | Theme primary color        |
+| `Secondary` | Theme secondary color      |
+| `Light`     | Light/subtle fill          |
+| `Base`      | Theme base color           |
+| `Dark`      | Dark fill                  |
+| `Success`   | Green                      |
+| `Info`      | Blue                       |
+| `Warning`   | Orange/yellow              |
+| `Danger`    | Red                        |
+
+### RadzenProgressBar parameters
+
+<ParamField path="Value" type="double">
+  Current progress value. Should be within `Min`–`Max`.
+</ParamField>
+
+<ParamField path="Min" type="double" default="0">
+  Minimum value of the progress range.
+</ParamField>
+
+<ParamField path="Max" type="double" default="100">
+  Maximum value representing 100% completion.
+</ParamField>
+
+<ParamField path="Mode" type="ProgressBarMode" default="Determinate">
+  `Determinate` shows a specific value; `Indeterminate` shows a continuous animation.
+</ParamField>
+
+<ParamField path="ShowValue" type="boolean" default="true">
+  Display the current value and unit as a text overlay inside the bar.
+</ParamField>
+
+<ParamField path="Unit" type="string" default="%">
+  Suffix appended to the displayed value, e.g. `"MB"` or `" items"`.
+</ParamField>
+
+<ParamField path="ProgressBarStyle" type="ProgressBarStyle" default="Primary">
+  Semantic color of the bar fill.
+</ParamField>
+
+<ParamField path="Template" type="RenderFragment">
+  Custom content rendered inside the bar instead of the default value text.
+</ParamField>
+
+<ParamField path="AriaLabel" type="string">
+  Accessible label announced by screen readers. Important when `ShowValue="false"`.
+</ParamField>
+
+---
+
+## RadzenProgressBarCircular
+
+`RadzenProgressBarCircular` inherits all parameters from `RadzenProgressBar` and adds a circular ring design with size options.
+
+### Determinate circular progress
+
+```razor
+<RadzenProgressBarCircular Value="@completionRate"
+                            ShowValue="true"
+                            ProgressBarStyle="ProgressBarStyle.Success" />
+
+@code {
+    double completionRate = 78;
+}
+```
+
+### Indeterminate circular spinner
+
+Use circular indeterminate progress as a compact loading spinner, such as on a submit button.
+
+```razor
+<RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate"
+                            Size="ProgressBarCircularSize.Small"
+                            ProgressBarStyle="ProgressBarStyle.Primary" />
+```
+
+### Size options
+
+```razor
+<RadzenProgressBarCircular Value="50" Size="ProgressBarCircularSize.ExtraSmall" />
+<RadzenProgressBarCircular Value="50" Size="ProgressBarCircularSize.Small" />
+<RadzenProgressBarCircular Value="50" Size="ProgressBarCircularSize.Medium" />  @* default *@
+<RadzenProgressBarCircular Value="50" Size="ProgressBarCircularSize.Large" />
+```
+
+### Dashboard KPI example
+
+```razor
+<RadzenStack Orientation="Orientation.Horizontal" Gap="2rem">
+    <RadzenProgressBarCircular Value="@sales"
+                                Max="1000"
+                                Unit=" sales"
+                                ShowValue="true"
+                                Size="ProgressBarCircularSize.Large"
+                                ProgressBarStyle="ProgressBarStyle.Success" />
+
+    <RadzenProgressBarCircular Value="@returns"
+                                Max="1000"
+                                Unit=" returns"
+                                ShowValue="true"
+                                Size="ProgressBarCircularSize.Large"
+                                ProgressBarStyle="ProgressBarStyle.Danger" />
+</RadzenStack>
+
+@code {
+    double sales   = 734;
+    double returns = 62;
+}
+```
+
+### RadzenProgressBarCircular parameters
+
+`RadzenProgressBarCircular` accepts all parameters from `RadzenProgressBar`, plus:
+
+<ParamField path="Size" type="ProgressBarCircularSize" default="Medium">
+  Diameter of the circular indicator: `ExtraSmall`, `Small`, `Medium`, or `Large`.
+</ParamField>
+
+<Tip>
+  Set `AriaLabel` on both linear and circular progress bars when `ShowValue="false"`. Screen readers need a descriptive label such as `"File upload progress"` to convey what the bar represents.
+</Tip>

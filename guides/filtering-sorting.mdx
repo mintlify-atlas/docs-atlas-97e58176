@@ -1,0 +1,346 @@
+---
+title: "Filtering & Sorting"
+description: "Configure filtering, sorting, and grouping in RadzenDataGrid using FilterDescriptor, SortDescriptor, GroupDescriptor, and the built-in filter modes."
+keywords: ["filtering", "sorting", "grouping", "FilterDescriptor", "SortDescriptor", "GroupDescriptor", "FilterOperator", "FilterMode", "RadzenDataGrid"]
+---
+
+`RadzenDataGrid` has a built-in filtering and sorting system driven by descriptors. You can use the grid's interactive UI, set descriptors programmatically, or apply them yourself in a `LoadData` handler.
+
+---
+
+## FilterDescriptor
+
+A `FilterDescriptor` describes a single filter condition applied to one property.
+
+```csharp
+public class FilterDescriptor
+{
+    public string?              Property             { get; set; }
+    public string?              FilterProperty       { get; set; }
+    public object?              FilterValue          { get; set; }
+    public FilterOperator       FilterOperator       { get; set; }
+    public object?              SecondFilterValue    { get; set; }
+    public FilterOperator       SecondFilterOperator { get; set; }
+    public LogicalFilterOperator LogicalFilterOperator { get; set; }
+    public CollectionFilterMode CollectionFilterMode { get; set; }
+}
+```
+
+<ParamField path="Property" type="string?">
+  The name of the model property to filter on. Supports dot notation for nested properties (e.g. `"Employee.LastName"`).
+</ParamField>
+
+<ParamField path="FilterProperty" type="string?">
+  An alternate property path to filter on when the display property and the filtered property differ (e.g. filtering an enumerable column by a child property).
+</ParamField>
+
+<ParamField path="FilterValue" type="object?">
+  The primary value to compare against.
+</ParamField>
+
+<ParamField path="FilterOperator" type="FilterOperator">
+  The comparison operator used with `FilterValue`.
+</ParamField>
+
+<ParamField path="SecondFilterValue" type="object?">
+  An optional second value for range or dual-condition filters (Advanced filter mode).
+</ParamField>
+
+<ParamField path="SecondFilterOperator" type="FilterOperator">
+  The comparison operator used with `SecondFilterValue`.
+</ParamField>
+
+<ParamField path="LogicalFilterOperator" type="LogicalFilterOperator">
+  How `FilterValue` and `SecondFilterValue` conditions are combined: `And` or `Or`.
+</ParamField>
+
+---
+
+## FilterOperator
+
+`FilterOperator` specifies how the property value is compared to `FilterValue`.
+
+| Value | Description |
+|---|---|
+| `Equals` | Property equals the filter value |
+| `NotEquals` | Property does not equal the filter value |
+| `LessThan` | Property is less than the filter value |
+| `LessThanOrEquals` | Property is less than or equal to the filter value |
+| `GreaterThan` | Property is greater than the filter value |
+| `GreaterThanOrEquals` | Property is greater than or equal to the filter value |
+| `Contains` | Property contains the filter value (string) or filter value contains the property (collection) |
+| `DoesNotContain` | Inverse of `Contains` |
+| `StartsWith` | String property starts with the filter value |
+| `EndsWith` | String property ends with the filter value |
+| `In` | Property value is present in the filter value collection |
+| `NotIn` | Property value is not present in the filter value collection |
+| `IsNull` | Property is `null` |
+| `IsNotNull` | Property is not `null` |
+| `IsEmpty` | String property equals `""` |
+| `IsNotEmpty` | String property does not equal `""` |
+| `Custom` | Custom expression — no filter is generated automatically |
+
+---
+
+## LogicalFilterOperator
+
+`LogicalFilterOperator` controls how multiple filter conditions are combined across columns.
+
+| Value | Behaviour |
+|---|---|
+| `And` | All filter conditions must be satisfied (default) |
+| `Or` | Any filter condition is sufficient |
+
+Set it on the grid:
+
+```razor
+<RadzenDataGrid LogicalFilterOperator="LogicalFilterOperator.Or" ...>
+```
+
+Or per-column for the two conditions in Advanced mode:
+
+```razor
+<RadzenDataGridColumn Property="Title" LogicalFilterOperator="LogicalFilterOperator.Or" ... />
+```
+
+---
+
+## FilterMode
+
+`FilterMode` controls which filtering UI the grid renders.
+
+| Value | UI |
+|---|---|
+| `Simple` | Inline text input per column, filters as you type |
+| `SimpleWithMenu` | Inline text input with a dropdown to choose the filter operator |
+| `Advanced` | Popup per column with two value inputs and a logical operator picker |
+| `CheckBoxList` | Popup with a checkbox list of all distinct values for the column |
+
+```razor
+<RadzenDataGrid FilterMode="FilterMode.Advanced" AllowFiltering="true" ...>
+```
+
+<Tabs>
+  <Tab title="Simple">
+    ```razor
+    <RadzenDataGrid AllowFiltering="true" FilterMode="FilterMode.Simple"
+        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+        LogicalFilterOperator="LogicalFilterOperator.And"
+        Data="@employees">
+        <Columns>
+            <RadzenDataGridColumn Property="FirstName" Title="First Name" />
+            <RadzenDataGridColumn Property="LastName" Title="Last Name" />
+            <RadzenDataGridColumn Property="Country" Title="Country" />
+        </Columns>
+    </RadzenDataGrid>
+    ```
+  </Tab>
+  <Tab title="Advanced">
+    ```razor
+    <RadzenDataGrid AllowFiltering="true" FilterMode="FilterMode.Advanced"
+        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+        LogicalFilterOperator="LogicalFilterOperator.Or"
+        FilterPopupRenderMode="PopupRenderMode.OnDemand"
+        Data="@employees">
+        <Columns>
+            <RadzenDataGridColumn Property="FirstName" Title="First Name" />
+            <RadzenDataGridColumn Property="BirthDate" Title="Birth Date" FormatString="{0:d}" />
+            <RadzenDataGridColumn Property="Country" Title="Country" />
+        </Columns>
+    </RadzenDataGrid>
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## FilterCaseSensitivity
+
+Control whether string comparisons are case-sensitive by setting `FilterCaseSensitivity` on the grid.
+
+| Value | Behaviour |
+|---|---|
+| `Default` | Case-sensitive comparisons |
+| `CaseInsensitive` | Converts both sides to lowercase before comparing |
+
+```razor
+<RadzenDataGrid FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ...>
+```
+
+---
+
+## SortDescriptor
+
+`SortDescriptor` represents a sort applied to one property.
+
+```csharp
+public class SortDescriptor
+{
+    public string?    Property  { get; set; }
+    public SortOrder? SortOrder { get; set; }
+}
+```
+
+<ParamField path="Property" type="string?">
+  The property name to sort by. Supports dot notation for nested properties.
+</ParamField>
+
+<ParamField path="SortOrder" type="SortOrder?">
+  `SortOrder.Ascending` or `SortOrder.Descending`. `null` clears the sort for that property.
+</ParamField>
+
+Enable sorting on the grid with `AllowSorting="true"` and optionally allow multi-column sorting with `AllowMultiColumnSorting="true"`.
+
+---
+
+## GroupDescriptor
+
+`GroupDescriptor` describes how rows are grouped.
+
+```csharp
+public class GroupDescriptor
+{
+    public string   Property     { get; set; }
+    public SortOrder? SortOrder  { get; set; }
+    public string   Title        { get; set; }
+    public string   FormatString { get; set; }
+    public bool?    ShowFooter   { get; set; }
+}
+```
+
+<ParamField path="Property" type="string">
+  The property to group by.
+</ParamField>
+
+<ParamField path="SortOrder" type="SortOrder?">
+  The sort order applied within the group.
+</ParamField>
+
+<ParamField path="Title" type="string">
+  Label shown in the group header row. Defaults to `Property` if empty.
+</ParamField>
+
+<ParamField path="FormatString" type="string">
+  A .NET format string applied to the group key value (e.g. `"{0:d}"` for dates).
+</ParamField>
+
+<ParamField path="ShowFooter" type="bool?">
+  Whether to render an aggregation footer row for this group.
+</ParamField>
+
+Enable grouping with `AllowGrouping="true"`. Users can drag column headers to the grouping panel, or you can set groups programmatically:
+
+```razor
+<RadzenDataGrid @ref="grid" AllowGrouping="true" AllowSorting="true" Data="@employees">
+    <GroupPanelText>Drag a column header here to group by that column</GroupPanelText>
+    <Columns>
+        <RadzenDataGridColumn Property="Country" Title="Country" />
+        <RadzenDataGridColumn Property="Title" Title="Job Title" />
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    RadzenDataGrid<Employee> grid;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Apply an initial group programmatically
+        grid.Groups.Add(new GroupDescriptor
+        {
+            Property     = "Country",
+            SortOrder    = SortOrder.Ascending,
+            Title        = "Country",
+        });
+
+        await grid.Reload();
+    }
+}
+```
+
+---
+
+## Programmatic filter and sort API
+
+### Applying filters in code
+
+Set `FilterValue` on a column and call `grid.Reload()`:
+
+```csharp
+// Filter the Country column to "USA"
+var countryColumn = grid.ColumnsCollection.Single(c => c.Property == "Country");
+countryColumn.SetFilterValue("USA");
+countryColumn.SetFilterOperator(FilterOperator.Equals);
+await grid.Reload();
+```
+
+Or apply a `FilterDescriptor` directly to a `LoadData` handler — useful when the filter does not come from the grid UI:
+
+```csharp
+async Task LoadData(LoadDataArgs args)
+{
+    var query = dbContext.Employees.AsQueryable();
+
+    // Manually construct filter descriptors
+    var filters = new[]
+    {
+        new FilterDescriptor
+        {
+            Property       = "Country",
+            FilterValue    = "USA",
+            FilterOperator = FilterOperator.Equals
+        }
+    };
+
+    query = query.Where(filters, LogicalFilterOperator.And, FilterCaseSensitivity.CaseInsensitive);
+
+    count     = query.Count();
+    employees = query.Skip(args.Skip.Value).Take(args.Top.Value).ToList();
+}
+```
+
+### Resetting filters and sorts
+
+```csharp
+// Clear all filters and return to the first page
+grid.Reset(resetColumnState: true);
+await grid.FirstPage(forceReload: true);
+```
+
+Pass `resetColumnState: true` to also clear sort and group state. Pass `false` to reset only the current page.
+
+---
+
+## Column-level filter configuration
+
+Individual columns support their own filter defaults:
+
+```razor
+<RadzenDataGridColumn
+    Property="@nameof(Employee.Title)"
+    Title="Job Title"
+    FilterValue="@selectedTitles"
+    FilterOperator="FilterOperator.Contains"
+    SecondFilterValue="@secondTitles"
+    SecondFilterOperator="FilterOperator.DoesNotContain"
+    LogicalFilterOperator="LogicalFilterOperator.Or"
+    Type="typeof(IEnumerable<string>)">
+    <FilterTemplate>
+        <RadzenDropDown @bind-Value="@selectedTitles"
+            Data="@titles"
+            Multiple="true"
+            AllowClear="true"
+            Change="@OnTitlesChanged" />
+    </FilterTemplate>
+</RadzenDataGridColumn>
+```
+
+Use `FilterOperators` to restrict which operators appear in the operator dropdown:
+
+```razor
+<RadzenDataGridColumn Property="Title"
+    FilterOperators="new[] { FilterOperator.Contains, FilterOperator.DoesNotContain }" />
+```
+
+<Note>
+When using `FilterTemplate`, set `FilterValue` and keep it in sync with the template component's bound value. The grid reads `FilterValue` when building the filter expression; it does not inspect the template's DOM.
+</Note>

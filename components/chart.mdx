@@ -1,0 +1,263 @@
+---
+title: "Charts"
+description: "A versatile chart component supporting Line, Bar, Column, Area, Stacked, Pie, Donut, Bubble, Scatter, Spider, and Sankey series. Configurable axes, legend, tooltips, annotations, and color schemes."
+---
+
+`RadzenChart` is the container for all chart types. Add one or more series components as children to define the data visualization. Configure axes, the legend, and tooltips with companion components.
+
+## Line chart
+
+```razor
+<RadzenChart>
+    <RadzenLineSeries Data="@revenue"
+                      CategoryProperty="Quarter"
+                      ValueProperty="Amount"
+                      Title="Revenue 2024" />
+    <RadzenCategoryAxis />
+    <RadzenValueAxis Formatter="@(v => v.ToString("C0"))" />
+    <RadzenLegend Position="LegendPosition.Bottom" />
+</RadzenChart>
+
+@code {
+    record DataPoint(string Quarter, double Amount);
+
+    DataPoint[] revenue =
+    {
+        new("Q1", 234_000),
+        new("Q2", 284_000),
+        new("Q3", 274_000),
+        new("Q4", 310_000),
+    };
+}
+```
+
+## Available series
+
+| Component | Chart type |
+|---|---|
+| `RadzenLineSeries<TItem>` | Connected line chart. |
+| `RadzenAreaSeries<TItem>` | Filled area below a line. |
+| `RadzenBarSeries<TItem>` | Horizontal bars. |
+| `RadzenColumnSeries<TItem>` | Vertical bars (columns). |
+| `RadzenStackedAreaSeries<TItem>` | Stacked filled areas. |
+| `RadzenStackedBarSeries<TItem>` | Stacked horizontal bars. |
+| `RadzenStackedColumnSeries<TItem>` | Stacked vertical columns. |
+| `RadzenPieSeries<TItem>` | Circular pie chart. |
+| `RadzenDonutSeries<TItem>` | Pie with a hollow center. |
+| `RadzenBubbleSeries<TItem>` | Scatter with variable-size bubbles. |
+| `RadzenScatterSeries<TItem>` | X/Y scatter plot. |
+| `RadzenSpiderSeries<TItem>` | Radar/spider chart. |
+| `RadzenSankeyDiagram<TItem>` | Flow/Sankey diagram. |
+
+## Common series parameters
+
+These parameters are shared by all Cartesian series (Line, Bar, Column, Area, etc.):
+
+<ParamField path="Data" type="IEnumerable<TItem>">
+  The data source for this series.
+</ParamField>
+
+<ParamField path="CategoryProperty" type="string">
+  Property name mapped to the category (X) axis.
+</ParamField>
+
+<ParamField path="ValueProperty" type="string">
+  Property name mapped to the value (Y) axis.
+</ParamField>
+
+<ParamField path="Title" type="string">
+  Series name shown in the legend and tooltips.
+</ParamField>
+
+<ParamField path="Visible" type="bool" default="true">
+  Show or hide this series.
+</ParamField>
+
+## Multiple series
+
+Place multiple series in one chart to overlay data.
+
+```razor
+<RadzenChart>
+    <RadzenLineSeries Data="@sales2023" CategoryProperty="Month" ValueProperty="Amount"
+                      Title="2023" Stroke="#1976d2" StrokeWidth="2" />
+    <RadzenLineSeries Data="@sales2024" CategoryProperty="Month" ValueProperty="Amount"
+                      Title="2024" Stroke="#d32f2f" StrokeWidth="2" />
+    <RadzenCategoryAxis />
+    <RadzenValueAxis Formatter="@(v => v.ToString("C0"))" />
+    <RadzenLegend />
+</RadzenChart>
+```
+
+## Line series specifics
+
+<ParamField path="Smooth" type="bool" default="false">
+  Use spline interpolation for smooth curves instead of straight line segments.
+</ParamField>
+
+<ParamField path="Interpolation" type="Interpolation" default="Line">
+  `Line` (straight), `Spline` (smooth), or `Step` (stair-step). Setting `Smooth="true"` is equivalent to `Interpolation="Interpolation.Spline"`.
+</ParamField>
+
+<ParamField path="Stroke" type="string">
+  Line color as a CSS color value.
+</ParamField>
+
+<ParamField path="StrokeWidth" type="double" default="2">
+  Line thickness in pixels.
+</ParamField>
+
+<ParamField path="LineType" type="LineType" default="Solid">
+  `Solid`, `Dashed`, or `Dotted`.
+</ParamField>
+
+### Markers and data labels
+
+```razor
+<RadzenLineSeries Data="@data" CategoryProperty="X" ValueProperty="Y"
+                  Smooth="true" Stroke="#388e3c" StrokeWidth="3">
+    <RadzenMarkers MarkerType="MarkerType.Circle" />
+    <RadzenSeriesDataLabels Visible="true" />
+</RadzenLineSeries>
+```
+
+## Bar and column charts
+
+`RadzenBarSeries` produces horizontal bars; `RadzenColumnSeries` produces vertical columns. Both share `CategoryProperty` and `ValueProperty`.
+
+```razor
+<RadzenChart>
+    <RadzenColumnSeries Data="@sales" CategoryProperty="Region"
+                        ValueProperty="Total" Title="Sales by Region" />
+    <RadzenCategoryAxis />
+    <RadzenValueAxis Formatter="@(v => v.ToString("C0"))" />
+</RadzenChart>
+```
+
+### Stacked variants
+
+```razor
+<RadzenChart>
+    <RadzenStackedColumnSeries Data="@q1" CategoryProperty="Region" ValueProperty="Total" Title="Q1" />
+    <RadzenStackedColumnSeries Data="@q2" CategoryProperty="Region" ValueProperty="Total" Title="Q2" />
+    <RadzenCategoryAxis />
+    <RadzenValueAxis />
+</RadzenChart>
+```
+
+## Pie and donut charts
+
+Pie and donut series do not use category/value axes.
+
+```razor
+<RadzenChart>
+    <RadzenPieSeries Data="@marketShare"
+                     CategoryProperty="Company"
+                     ValueProperty="Share"
+                     Title="Market Share" />
+    <RadzenLegend Position="LegendPosition.Right" />
+</RadzenChart>
+
+@code {
+    record Share(string Company, double Value);
+
+    Share[] marketShare =
+    {
+        new("Acme",    42),
+        new("Globex",  28),
+        new("Initech", 18),
+        new("Other",   12),
+    };
+}
+```
+
+For a donut, replace `RadzenPieSeries` with `RadzenDonutSeries` and optionally set `TotalAngle` to create a partial ring.
+
+## Axes
+
+### Category axis
+
+```razor
+<RadzenCategoryAxis Formatter="@(v => v.ToString())"
+                    Padding="20"
+                    Step="2" />
+```
+
+### Value axis
+
+```razor
+<RadzenValueAxis Formatter="@(v => v.ToString("N0"))"
+                 Min="0"
+                 Max="500000"
+                 Step="100000" />
+```
+
+### Axis title
+
+```razor
+<RadzenValueAxis>
+    <RadzenAxisTitle Text="Revenue (USD)" />
+</RadzenValueAxis>
+```
+
+## Legend
+
+```razor
+<RadzenLegend Position="LegendPosition.Bottom" />
+```
+
+`LegendPosition` options: `Top`, `Right`, `Bottom`, `Left`.
+
+## Tooltips
+
+`RadzenChartTooltipOptions` controls tooltip visibility and shared mode.
+
+```razor
+<RadzenChart>
+    <RadzenLineSeries Data="@data" CategoryProperty="X" ValueProperty="Y" Title="Sales" />
+    <RadzenChartTooltipOptions Visible="true" Shared="true" />
+</RadzenChart>
+```
+
+## Color scheme
+
+<ParamField path="ColorScheme" type="ColorScheme" default="Pastel">
+  Pre-defined palette applied to series when no per-series color is set. Options: `Pastel`, `Palette`, `Monochrome`, `Divergent`, and others.
+</ParamField>
+
+```razor
+<RadzenChart ColorScheme="ColorScheme.Palette">
+    <RadzenColumnSeries Data="@data" CategoryProperty="Month" ValueProperty="Amount" />
+</RadzenChart>
+```
+
+## Click events
+
+<ParamField path="SeriesClick" type="EventCallback<SeriesClickEventArgs>">
+  Fires when the user clicks a data point or series segment.
+</ParamField>
+
+<ParamField path="LegendClick" type="EventCallback<LegendClickEventArgs>">
+  Fires when the user clicks a legend entry. Use it to toggle series visibility.
+</ParamField>
+
+```csharp
+void OnSeriesClick(SeriesClickEventArgs args)
+{
+    Console.WriteLine($"Clicked {args.Title}: {args.Value}");
+}
+```
+
+## Annotations
+
+Add reference lines or value markers to Cartesian charts.
+
+```razor
+<RadzenChart>
+    <RadzenLineSeries Data="@data" CategoryProperty="Month" ValueProperty="Amount" />
+    <RadzenValueAxis>
+        <RadzenGridLines Visible="true" />
+    </RadzenValueAxis>
+    <RadzenMeanLine Stroke="#f44336" StrokeWidth="1" />
+</RadzenChart>
+```

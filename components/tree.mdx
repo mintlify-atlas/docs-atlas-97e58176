@@ -1,0 +1,213 @@
+---
+title: "Tree"
+description: "A hierarchical tree view component for displaying nested data structures. Supports static item definition, data binding with RadzenTreeLevel, lazy child loading, checkboxes, and keyboard navigation."
+---
+
+`RadzenTree` displays parent-child data in an expandable tree. You can define items statically with `RadzenTreeItem`, or bind to an arbitrary object graph using `RadzenTreeLevel` components.
+
+## Static tree
+
+```razor
+<RadzenTree>
+    <RadzenTreeItem Text="Documents" Icon="folder">
+        <RadzenTreeItem Text="Work" Icon="folder">
+            <RadzenTreeItem Text="report.docx" Icon="description" />
+            <RadzenTreeItem Text="budget.xlsx" Icon="table_chart" />
+        </RadzenTreeItem>
+        <RadzenTreeItem Text="Personal" Icon="folder">
+            <RadzenTreeItem Text="photo.jpg" Icon="image" />
+        </RadzenTreeItem>
+    </RadzenTreeItem>
+    <RadzenTreeItem Text="Downloads" Icon="folder" />
+</RadzenTree>
+```
+
+## Data-bound tree
+
+Use `Data` on the root `RadzenTree` and one or more `RadzenTreeLevel` children to describe each depth level.
+
+```razor
+<RadzenTree Data="@categories">
+    <RadzenTreeLevel TextProperty="Name"
+                     ChildrenProperty="SubCategories"
+                     HasChildren="@(c => ((Category)c).SubCategories?.Any() == true)" />
+</RadzenTree>
+
+@code {
+    class Category
+    {
+        public string Name { get; set; }
+        public List<Category> SubCategories { get; set; }
+    }
+
+    List<Category> categories = new()
+    {
+        new() { Name = "Electronics", SubCategories = new()
+        {
+            new() { Name = "Phones" },
+            new() { Name = "Laptops" },
+        }},
+        new() { Name = "Clothing" },
+    };
+}
+```
+
+### RadzenTreeLevel parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `TextProperty` | `string` | Property name for the item label. |
+| `ChildrenProperty` | `string` | Property name for the child collection. |
+| `HasChildren` | `Func<object, bool>` | Returns whether an item has children (controls expand arrow). |
+| `Expanded` | `Func<object, bool>` | Returns whether an item starts expanded. |
+| `Selected` | `Func<object, bool>` | Returns whether an item starts selected. |
+| `Template` | `RenderFragment<RadzenTreeItem>` | Custom template for items at this level. |
+
+## Lazy loading children
+
+Set `HasChildren` to return `true` without pre-populating children, then load children in the `Expand` callback.
+
+```razor
+<RadzenTree Expand="@OnExpand">
+    <RadzenTreeItem Text="Root" HasChildren="true" />
+</RadzenTree>
+
+@code {
+    async Task OnExpand(TreeExpandEventArgs args)
+    {
+        var parentId = ((MyNode)args.Value).Id;
+        var children = await nodeService.GetChildrenAsync(parentId);
+
+        args.Children.Data = children;
+        args.Children.TextProperty = "Name";
+        args.Children.HasChildren = node => ((MyNode)node).HasChildren;
+    }
+}
+```
+
+## Selection
+
+Bind the selected value with `@bind-Value`. The `Change` callback fires when selection changes.
+
+```razor
+<RadzenTree Data="@categories"
+            @bind-Value="@selectedCategory"
+            Change="@OnChange">
+    <RadzenTreeLevel TextProperty="Name" ChildrenProperty="SubCategories" />
+</RadzenTree>
+
+@code {
+    object selectedCategory;
+
+    void OnChange(TreeEventArgs args)
+    {
+        Console.WriteLine($"Selected: {args.Text}");
+    }
+}
+```
+
+## Checkboxes
+
+Enable `AllowCheckBoxes` to show a checkbox beside every item. Bind checked items with `@bind-CheckedValues`.
+
+<ParamField path="AllowCheckBoxes" type="bool" default="false">
+  Display checkboxes next to each tree item.
+</ParamField>
+
+<ParamField path="AllowCheckChildren" type="bool" default="true">
+  Checking a parent also checks all its children.
+</ParamField>
+
+<ParamField path="AllowCheckParents" type="bool" default="true">
+  Checking or unchecking a child updates the checked state of its parent.
+</ParamField>
+
+```razor
+<RadzenTree Data="@categories"
+            AllowCheckBoxes="true"
+            AllowCheckChildren="true"
+            AllowCheckParents="true"
+            @bind-CheckedValues="@checkedCategories">
+    <RadzenTreeLevel TextProperty="Name" ChildrenProperty="SubCategories"
+                     HasChildren="@(c => ((Category)c).SubCategories?.Any() == true)" />
+</RadzenTree>
+
+@code {
+    IEnumerable<object> checkedCategories = Enumerable.Empty<object>();
+}
+```
+
+## Custom item template
+
+Provide a `Template` on `RadzenTreeLevel` to fully control item rendering at a given depth.
+
+```razor
+<RadzenTree Data="@employees">
+    <RadzenTreeLevel TextProperty="Name">
+        <Template Context="treeItem">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenIcon Icon="person" />
+                <span>@((treeItem.Value as Employee)?.Name)</span>
+                <RadzenBadge Text="@((treeItem.Value as Employee)?.Department)"
+                             BadgeStyle="BadgeStyle.Secondary" />
+            </RadzenStack>
+        </Template>
+    </RadzenTreeLevel>
+</RadzenTree>
+```
+
+## Context menu
+
+Handle right-click actions via the `ItemContextMenu` event.
+
+```razor
+<RadzenTree Data="@files" ItemContextMenu="@OnContextMenu">
+    <RadzenTreeLevel TextProperty="Name" />
+</RadzenTree>
+
+@code {
+    async Task OnContextMenu(TreeItemContextMenuEventArgs args)
+    {
+        await ContextMenuService.Open(args, new List<ContextMenuItem>
+        {
+            new() { Text = "Rename", Icon = "edit" },
+            new() { Text = "Delete", Icon = "delete" },
+        }, OnMenuItemClick);
+    }
+}
+```
+
+## Single-expand mode
+
+<ParamField path="SingleExpand" type="bool" default="false">
+  When `true`, expanding one node collapses all sibling nodes automatically.
+</ParamField>
+
+## Keyboard navigation
+
+| Key | Action |
+|---|---|
+| `Tab` | Focus the tree. |
+| `↑` / `↓` | Move focus to the previous/next visible item. |
+| `→` | Expand the focused item. |
+| `←` | Collapse the focused item. |
+| `Enter` / `Space` | Select or check/uncheck the focused item. |
+
+## Key parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `Data` | `IEnumerable` | — | Root-level data items. |
+| `Value` | `object` | — | Currently selected item value. |
+| `ValueChanged` | `EventCallback<object>` | — | Fires when selection changes. |
+| `AllowCheckBoxes` | `bool` | `false` | Show checkboxes. |
+| `CheckedValues` | `IEnumerable<object>` | `[]` | Currently checked items. |
+| `CheckedValuesChanged` | `EventCallback<IEnumerable<object>>` | — | Fires when checked items change. |
+| `AllowCheckChildren` | `bool` | `true` | Cascade check to children. |
+| `AllowCheckParents` | `bool` | `true` | Cascade check to parents. |
+| `SingleExpand` | `bool` | `false` | Collapse siblings on expand. |
+| `Change` | `EventCallback<TreeEventArgs>` | — | Selection changed. |
+| `Expand` | `EventCallback<TreeExpandEventArgs>` | — | Node expanded (use for lazy loading). |
+| `Collapse` | `EventCallback<TreeEventArgs>` | — | Node collapsed. |
+| `ItemContextMenu` | `EventCallback<TreeItemContextMenuEventArgs>` | — | Right-click on a node. |
+| `ItemRender` | `Action<TreeItemRenderEventArgs>` | — | Customize item attributes at render time. |

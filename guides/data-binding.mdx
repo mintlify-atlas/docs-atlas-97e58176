@@ -1,0 +1,217 @@
+---
+title: "Data Binding"
+description: "Bind data to RadzenDataGrid using IEnumerable, IQueryable, or the async LoadData event for client-side and server-side scenarios."
+keywords: ["data binding", "IEnumerable", "IQueryable", "LoadData", "RadzenDataGrid", "server-side", "paging"]
+---
+
+`RadzenDataGrid` supports three data binding patterns. The right choice depends on where your data lives and how much of it there is.
+
+| Pattern | Filtering & sorting | Paging | Best for |
+|---|---|---|---|
+| `IEnumerable<T>` | In-memory (client) | In-memory (client) | Small, static lists |
+| `IQueryable<T>` | Translated to SQL | In-memory (client) | EF Core / database queries |
+| `LoadData` event | You control | You control | Large datasets, APIs, OData |
+
+---
+
+## IEnumerable\<T\>
+
+Pass any `IEnumerable<T>` to the `Data` property. The grid handles all filtering, sorting, and paging in memory.
+
+```razor
+<RadzenDataGrid Data="@employees" AllowFiltering="true" AllowSorting="true" AllowPaging="true" PageSize="10">
+    <Columns>
+        <RadzenDataGridColumn Property="FirstName" Title="First Name" />
+        <RadzenDataGridColumn Property="LastName" Title="Last Name" />
+        <RadzenDataGridColumn Property="Title" Title="Job Title" />
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    IEnumerable<Employee> employees = new List<Employee>
+    {
+        new Employee { FirstName = "Nancy", LastName = "Davolio", Title = "Sales Representative" },
+        new Employee { FirstName = "Andrew", LastName = "Fuller", Title = "Vice President, Sales" },
+    };
+}
+```
+
+<Note>
+All data is loaded into the browser at once. Avoid this pattern for collections with thousands of rows — use `IQueryable<T>` or `LoadData` instead.
+</Note>
+
+---
+
+## IQueryable\<T\>
+
+When you assign an `IQueryable<T>` to `Data`, the grid translates filter, sort, and page operations into LINQ expressions. With Entity Framework Core, these become SQL queries — only the current page is fetched.
+
+```razor
+<RadzenDataGrid Data="@employees"
+    AllowFiltering="true"
+    FilterMode="FilterMode.Advanced"
+    AllowSorting="true"
+    AllowPaging="true"
+    PageSize="5"
+    LogicalFilterOperator="LogicalFilterOperator.Or">
+    <Columns>
+        <RadzenDataGridColumn Property="@nameof(Employee.FirstName)" Title="First Name" />
+        <RadzenDataGridColumn Property="@nameof(Employee.LastName)" Title="Last Name" />
+        <RadzenDataGridColumn Property="@nameof(Employee.Title)" Title="Job Title" />
+        <RadzenDataGridColumn Property="@nameof(Employee.Country)" Title="Country" />
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    IQueryable<Employee> employees;
+
+    protected override async Task OnInitializedAsync()
+    {
+        employees = dbContext.Employees;
+    }
+}
+```
+
+The grid issues a fresh query each time the user changes a filter, sort, or page. No manual event handling is required.
+
+<Tip>
+Assign the `IQueryable` without calling `.ToList()`. Calling `.ToList()` materializes all rows into memory and negates the benefit of `IQueryable`.
+</Tip>
+
+---
+
+## LoadData event
+
+`LoadData` gives you full control over data fetching. The grid fires this event whenever pagination, filtering, or sorting changes. You fetch the right slice of data and set `Data` and `Count`.
+
+### LoadDataArgs properties
+
+<ParamField path="Skip" type="int?">
+  The number of records to skip. Maps to the current page offset. Use with `Enumerable.Skip()` or `$skip` in OData.
+</ParamField>
+
+<ParamField path="Top" type="int?">
+  The number of records to return. Maps to the page size. Use with `Enumerable.Take()` or `$top` in OData.
+</ParamField>
+
+<ParamField path="Filter" type="string?">
+  The filter expression as a LINQ-compatible string. Apply using `QueryableExtension.Where()` or pass to an OData `$filter` parameter.
+</ParamField>
+
+<ParamField path="Filters" type="IEnumerable<FilterDescriptor>?">
+  The active filters as structured `FilterDescriptor` objects. Useful when you need to inspect individual filter conditions programmatically.
+</ParamField>
+
+<ParamField path="OrderBy" type="string?">
+  The sort expression as a string (e.g. `"LastName asc, FirstName desc"`). Apply using `QueryableExtension.OrderBy()` or pass to `$orderby` in OData.
+</ParamField>
+
+<ParamField path="Sorts" type="IEnumerable<SortDescriptor>?">
+  The active sorts as structured `SortDescriptor` objects.
+</ParamField>
+
+### EF Core example
+
+<Steps>
+  <Step title="Set Data and Count on the grid">
+    Add `Count`, `Data`, and `LoadData` to the grid markup. Also set `IsLoading` so the grid shows a loading indicator while data is being fetched.
+
+    ```razor
+    <RadzenDataGrid @ref="grid"
+        IsLoading="@isLoading"
+        Count="@count"
+        Data="@employees"
+        LoadData="@LoadData"
+        AllowSorting="true"
+        AllowFiltering="true"
+        AllowPaging="true"
+        PageSize="10">
+        <Columns>
+            <RadzenDataGridColumn Property="@nameof(Employee.FirstName)" Title="First Name" />
+            <RadzenDataGridColumn Property="@nameof(Employee.LastName)" Title="Last Name" />
+            <RadzenDataGridColumn Property="@nameof(Employee.Title)" Title="Job Title" />
+        </Columns>
+    </RadzenDataGrid>
+    ```
+  </Step>
+  <Step title="Implement the LoadData handler">
+    Apply filtering and sorting from `LoadDataArgs`, count the total rows, then page with `Skip` and `Take`.
+
+    ```csharp
+    @code {
+        RadzenDataGrid<Employee> grid;
+        int count;
+        IEnumerable<Employee> employees;
+        bool isLoading = false;
+
+        async Task LoadData(LoadDataArgs args)
+        {
+            isLoading = true;
+
+            await Task.Yield(); // let the UI update with the loading indicator
+
+            var query = dbContext.Employees.AsQueryable();
+
+            if (!string.IsNullOrEmpty(args.Filter))
+            {
+                // Apply filters expressed by the grid columns
+                query = query.Where(grid.ColumnsCollection);
+            }
+
+            if (!string.IsNullOrEmpty(args.OrderBy))
+            {
+                // Apply the sort expression from LoadDataArgs
+                query = query.OrderBy(args.OrderBy);
+            }
+
+            // Count before paging — this becomes the grid's total row count
+            count = query.Count();
+
+            // Apply paging
+            employees = query.Skip(args.Skip.Value).Take(args.Top.Value).ToList();
+
+            isLoading = false;
+        }
+    }
+    ```
+  </Step>
+</Steps>
+
+<Note>
+Always set `Count` to the total number of records matching the current filter — not just the number of rows on the current page. The grid uses `Count` to calculate how many pages exist.
+</Note>
+
+---
+
+## Form input binding
+
+For form components such as `RadzenTextBox`, `RadzenDropDown`, and `RadzenNumeric`, use `@bind-Value` for two-way binding. If you need to react to changes, use `Value` + `ValueChanged` separately.
+
+<Tabs>
+  <Tab title="Two-way binding">
+    ```razor
+    <RadzenTextBox @bind-Value="@searchText" />
+
+    @code {
+        string searchText;
+    }
+    ```
+  </Tab>
+  <Tab title="One-way + callback">
+    ```razor
+    <RadzenTextBox Value="@searchText" ValueChanged="@OnSearchChanged" />
+
+    @code {
+        string searchText;
+
+        void OnSearchChanged(string value)
+        {
+            searchText = value;
+            // perform additional logic
+        }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+`@bind-Value` is shorthand for `Value` + `ValueChanged`. Use the explicit form when you need to run code before or after the binding updates, such as triggering a grid reload.

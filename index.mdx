@@ -1,97 +1,101 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Radzen Blazor Components"
+description: "The most sophisticated free UI component library for Blazor. 110+ native C# components with no JavaScript framework dependencies."
 ---
 
-## Setting up
+Radzen Blazor Components is a free, MIT-licensed UI component library for Blazor featuring **110+ native components** built entirely in C#. Used in production by developers at Microsoft, NASA, Porsche, Dell, Siemens, and thousands of other organizations.
 
-Get your documentation site up and running in minutes.
+Supports .NET 10, Blazor Server, Blazor WebAssembly, and .NET MAUI Blazor Hybrid.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install via NuGet and configure your Blazor project in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Theming" icon="palette" href="/theming">
+    Choose from 10 built-in themes with light and dark variants. Customize with CSS variables.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="DataGrid" icon="table" href="/components/datagrid">
+    The most powerful Blazor DataGrid with virtualization, filtering, grouping, and OData support.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Charts" icon="chart-line" href="/components/chart">
+    Line, Bar, Pie, Area, Scatter, and more — fully customizable data visualization.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Get started quickly
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Install the NuGet package">
+    Add Radzen Blazor to your project:
+    ```bash
+    dotnet add package Radzen.Blazor
+    ```
+  </Step>
+  <Step title="Import the namespaces">
+    Add to your `_Imports.razor`:
+    ```razor
+    @using Radzen
+    @using Radzen.Blazor
+    ```
+  </Step>
+  <Step title="Add the theme and script">
+    In `App.razor`, inside `<head>`:
+    ```html
+    <RadzenTheme Theme="material" />
+    ```
+    And after the last `<script>`:
+    ```html
+    <script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+    ```
+  </Step>
+  <Step title="Register services">
+    In `Program.cs`:
+    ```csharp
+    builder.Services.AddRadzenComponents();
+    ```
+    Then use any component in your pages:
+    ```razor
+    <RadzenButton Text="Hello World" Click="@OnClick" />
+    ```
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Explore by category
 
-## Need inspiration?
+<CardGroup cols={2}>
+  <Card title="Data Display" icon="database" href="/components/datagrid">
+    DataGrid, DataList, Scheduler, Tree, Charts, and Gauges for presenting data.
+  </Card>
+  <Card title="Form Inputs" icon="pen-to-square" href="/components/textbox">
+    TextBox, DropDown, DatePicker, FileUpload, HtmlEditor, and validation components.
+  </Card>
+  <Card title="Layout" icon="table-columns" href="/components/layout">
+    Responsive layout system with sidebar, header, footer, cards, tabs, and splitter.
+  </Card>
+  <Card title="Navigation" icon="compass" href="/components/menu">
+    Menu, Breadcrumb, Steps, Pager, and panel navigation components.
+  </Card>
+  <Card title="Feedback" icon="bell" href="/components/dialog">
+    Dialog, Notification, Alert, Tooltip, and ProgressBar for user feedback.
+  </Card>
+  <Card title="Services" icon="gears" href="/services/dialog">
+    Injectable services for Dialog, Notification, Tooltip, and ContextMenu.
+  </Card>
+</CardGroup>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## Why Radzen Blazor?
+
+<CardGroup cols={2}>
+  <Card title="100% Native Blazor" icon="code">
+    Written entirely in C#. No JavaScript framework wrappers or dependencies. True Blazor-first architecture.
+  </Card>
+  <Card title="Free & Open Source" icon="heart">
+    MIT licensed and free for commercial use. No per-developer fees, no runtime royalties.
+  </Card>
+  <Card title="10 Built-in Themes" icon="swatchbook">
+    Material, Fluent, Standard, Humanistic, Software — each with light and dark variants.
+  </Card>
+  <Card title="OData & IQueryable" icon="filter">
+    First-class support for server-side filtering, sorting, grouping, and pagination via OData.
+  </Card>
+</CardGroup>

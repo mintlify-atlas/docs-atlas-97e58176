@@ -1,88 +1,67 @@
 ---
-title: 'Markdown syntax'
-description: 'Text, title, and styling in standard markdown'
-icon: 'text-size'
+title: "Razor syntax reference"
+description: "Quick reference for Razor and Blazor syntax used in Radzen Blazor component examples."
 ---
 
-## Titles
+Radzen Blazor components use standard Blazor/Razor syntax. This page summarizes the patterns used in the documentation examples.
 
-Best used for section headers.
+## Component parameters
 
-```md
-## Titles
+Pass parameters to components using attribute syntax:
+
+```razor
+<RadzenButton Text="Click me" ButtonStyle="ButtonStyle.Primary" Disabled="false" />
 ```
 
-### Subtitles
+## Event callbacks
 
-Best used for subsection headers.
+Use `@` prefix for event callbacks:
 
-```md
-### Subtitles
+```razor
+<RadzenButton Text="Submit" Click="@OnClick" />
+
+@code {
+    void OnClick()
+    {
+        // handle click
+    }
+}
 ```
 
-<Tip>
+## Two-way binding
 
-Each **title** and **subtitle** creates an anchor and also shows up on the table of contents on the right.
+Use `@bind-Value` for two-way binding on form inputs:
 
-</Tip>
+```razor
+<RadzenTextBox @bind-Value="@name" />
+<p>Hello, @name!</p>
 
-## Text formatting
-
-We support most markdown formatting. Simply add `**`, `_`, or `~` around text to format it.
-
-| Style         | How to write it   | Result          |
-| ------------- | ----------------- | --------------- |
-| Bold          | `**bold**`        | **bold**        |
-| Italic        | `_italic_`        | _italic_        |
-| Strikethrough | `~strikethrough~` | ~strikethrough~ |
-
-You can combine these. For example, write `**_bold and italic_**` to get **_bold and italic_** text.
-
-You need to use HTML to write superscript and subscript text. That is, add `<sup>` or `<sub>` around your text.
-
-| Text Size   | How to write it          | Result                 |
-| ----------- | ------------------------ | ---------------------- |
-| Superscript | `<sup>superscript</sup>` | <sup>superscript</sup> |
-| Subscript   | `<sub>subscript</sub>`   | <sub>subscript</sub>   |
-
-## Linking to pages
-
-You can add a link by wrapping text in `[]()`. You would write `[link to google](https://google.com)` to [link to google](https://google.com).
-
-Links to pages in your docs need to be root-relative. Basically, you should include the entire folder path. For example, `[link to text](/writing-content/text)` links to the page "Text" in our components section.
-
-Relative links like `[link to text](../text)` will open slower because we cannot optimize them as easily.
-
-## Blockquotes
-
-### Singleline
-
-To create a blockquote, add a `>` in front of a paragraph.
-
-> Dorothy followed her through many of the beautiful rooms in her castle.
-
-```md
-> Dorothy followed her through many of the beautiful rooms in her castle.
+@code {
+    string name = "";
+}
 ```
 
-### Multiline
+## Template parameters
 
-> Dorothy followed her through many of the beautiful rooms in her castle.
->
-> The Witch bade her clean the pots and kettles and sweep the floor and keep the fire fed with wood.
+Many components accept `RenderFragment` or `RenderFragment<TItem>` child content:
 
-```md
-> Dorothy followed her through many of the beautiful rooms in her castle.
->
-> The Witch bade her clean the pots and kettles and sweep the floor and keep the fire fed with wood.
+```razor
+<RadzenDataGrid Data="@items" TItem="MyItem">
+    <Columns>
+        <RadzenDataGridColumn TItem="MyItem" Property="Name" Title="Name">
+            <Template Context="item">
+                <b>@item.Name</b>
+            </Template>
+        </RadzenDataGridColumn>
+    </Columns>
+</RadzenDataGrid>
 ```
 
-### LaTeX
+## Dependency injection
 
-Mintlify supports [LaTeX](https://www.latex-project.org) through the Latex component.
+Inject services into components using `@inject`:
 
-<Latex>8 x (vk x H1 - H2) = (0,1)</Latex>
-
-```md
-<Latex>8 x (vk x H1 - H2) = (0,1)</Latex>
+```razor
+@inject DialogService DialogService
+@inject NotificationService NotificationService
 ```

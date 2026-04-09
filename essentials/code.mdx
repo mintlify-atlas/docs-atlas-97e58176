@@ -1,35 +1,46 @@
 ---
-title: 'Code blocks'
-description: 'Display inline code and code blocks'
-icon: 'code'
+title: "Code examples"
+description: "How code examples are presented in the Radzen Blazor documentation."
 ---
 
-## Inline code
+All code examples in this documentation use real code from the Radzen Blazor source repository.
 
-To denote a `word` or `phrase` as code, enclose it in backticks (`).
+## Language tags
 
-```
-To denote a `word` or `phrase` as code, enclose it in backticks (`).
-```
+Examples use the following language tags for syntax highlighting:
 
-## Code blocks
+- `razor` — Blazor/Razor component markup
+- `csharp` — C# code (Program.cs, service implementations)
+- `bash` — Terminal commands (dotnet CLI)
+- `html` — HTML markup
+- `json` — JSON configuration
+- `css` — CSS stylesheets
 
-Use [fenced code blocks](https://www.markdownguide.org/extended-syntax/#fenced-code-blocks) by enclosing code in three backticks and follow the leading ticks with the programming language of your snippet to get syntax highlighting. Optionally, you can also write the name of your code after the programming language.
+## Complete examples
 
-```java HelloWorld.java
-class HelloWorld {
-    public static void main(String[] args) {
-        System.out.println("Hello, World!");
-    }
+Most examples are complete and runnable. The `@code { }` block is included when state or logic is needed to understand the example.
+
+```razor
+<RadzenDropDown @bind-Value="@selectedId"
+                TValue="int"
+                Data="@items"
+                TextProperty="Name"
+                ValueProperty="Id" />
+
+@code {
+    int selectedId;
+
+    record Item(int Id, string Name);
+
+    Item[] items =
+    [
+        new(1, "Alpha"),
+        new(2, "Beta"),
+        new(3, "Gamma"),
+    ];
 }
 ```
 
-````md
-```java HelloWorld.java
-class HelloWorld {
-    public static void main(String[] args) {
-        System.out.println("Hello, World!");
-    }
-}
-```
-````
+## Source repository
+
+The [live demos](https://blazor.radzen.com) and their [source code](https://github.com/radzenhq/radzen-blazor/tree/master/RadzenBlazorDemos/Pages) in the GitHub repository are the authoritative reference for all component configurations.

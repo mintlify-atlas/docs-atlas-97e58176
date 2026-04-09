@@ -1,0 +1,270 @@
+---
+title: "OData Integration"
+description: "Connect RadzenDataGrid to OData services using ODataEnumerable, the Query class, and the LoadData event for fully server-side paging, filtering, and sorting."
+keywords: ["OData", "ODataEnumerable", "RadzenDataGrid", "LoadData", "server-side", "$filter", "$orderby", "$skip", "$top", "$count"]
+---
+
+OData is a REST protocol that exposes collections of entities as HTTP endpoints and supports standardised query options — `$filter`, `$orderby`, `$skip`, `$top`, `$count`, `$expand`, and `$select` — in the URL. It lets you push filtering, sorting, and paging work to the server without writing custom query APIs.
+
+Use OData with `RadzenDataGrid` when:
+
+- Your data source is an OData-compatible service (ASP.NET Core OData, Azure API Management, SAP, Dynamics 365, etc.)
+- You need server-side paging for large datasets
+- You want the grid's built-in filtering and sorting UI to translate directly into OData query strings
+
+---
+
+## ODataEnumerable\<T\>
+
+`ODataEnumerable<T>` is a thin `IEnumerable<T>` wrapper that lets you assign OData service results to the grid's `Data` property without converting to a `List<T>`.
+
+```csharp
+public class ODataEnumerable<T> : IEnumerable<T>
+{
+    // wraps any IEnumerable<T> returned by an OData service
+}
+```
+
+Call `.AsODataEnumerable()` on the `Value` collection returned by your service client to create one:
+
+```csharp
+employees = result.Value.AsODataEnumerable();
+```
+
+### ODataServiceResult\<T\>
+
+When an OData service returns `@odata.count` alongside the value array, deserialise the response into `ODataServiceResult<T>`:
+
+```csharp
+public class ODataServiceResult<T>
+{
+    [JsonPropertyName("@odata.count")]
+    public int Count { get; set; }
+
+    public IEnumerable<T>? Value { get; set; }
+}
+```
+
+Assign `result.Count` to the grid's `Count` property so it knows the total number of rows available.
+
+---
+
+## Building OData URLs with GetODataUri
+
+`ODataExtensions.GetODataUri` appends OData query parameters to an existing `Uri`:
+
+```csharp
+Uri GetODataUri(
+    this Uri uri,
+    string? filter = null,
+    int? top = null,
+    int? skip = null,
+    string? orderby = null,
+    string? expand = null,
+    string? select = null,
+    string? apply = null,
+    bool? count = null
+)
+```
+
+Example:
+
+```csharp
+var uri = new Uri("https://services.example.com/odata/Employees");
+var requestUri = uri.GetODataUri(
+    filter: "startswith(LastName, 'D')",
+    top: 10,
+    skip: 0,
+    orderby: "LastName asc",
+    count: true
+);
+// https://services.example.com/odata/Employees?$filter=startswith(LastName%2C+'D')&$top=10&$skip=0&$orderby=LastName+asc&$count=true
+```
+
+---
+
+## The Query class
+
+`Query` serialises a LINQ-style query into OData URL parameters via `ToUrl(string url)`:
+
+```csharp
+public class Query
+{
+    public string?  Filter   { get; set; }  // OData $filter expression
+    public string?  OrderBy  { get; set; }  // OData $orderby expression
+    public int?     Skip     { get; set; }  // OData $skip
+    public int?     Top      { get; set; }  // OData $top
+    public string?  Expand   { get; set; }  // OData $expand
+    public string?  Select   { get; set; }  // OData $select
+
+    public string ToUrl(string url) { ... }
+}
+```
+
+`ToUrl` builds the query string automatically:
+
+```csharp
+var query = new Query
+{
+    Filter  = "Country eq 'USA'",
+    OrderBy = "LastName asc",
+    Skip    = 0,
+    Top     = 20,
+    Expand  = "Orders"
+};
+
+var url = query.ToUrl("https://services.example.com/odata/Employees");
+// https://services.example.com/odata/Employees?$skip=0&$top=20&$orderBy=LastName+asc&$filter=Country%20eq%20'USA'&$expand=Orders
+```
+
+---
+
+## Wiring up RadzenDataGrid with LoadData
+
+The grid's `LoadData` event fires whenever the user changes a page, filter, or sort. In the handler you build an OData request using `args.Filter`, `args.OrderBy`, `args.Skip`, and `args.Top`, then update `Data` and `Count`.
+
+<Steps>
+  <Step title="Add Count, Data, and LoadData to the grid">
+    ```razor
+    <RadzenDataGrid @ref="grid"
+        IsLoading="@isLoading"
+        Count="@count"
+        Data="@employees"
+        LoadData="@LoadData"
+        FilterMode="FilterMode.Advanced"
+        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+        AllowSorting="true"
+        AllowFiltering="true"
+        AllowPaging="true"
+        PageSize="4">
+        <Columns>
+            <RadzenDataGridColumn Property="@nameof(Employee.EmployeeID)" Title="ID" Filterable="false" Width="60px" />
+            <RadzenDataGridColumn Property="@nameof(Employee.FirstName)" Title="First Name" />
+            <RadzenDataGridColumn Property="@nameof(Employee.LastName)" Title="Last Name" />
+            <RadzenDataGridColumn Property="@nameof(Employee.Title)" Title="Job Title" />
+            <RadzenDataGridColumn Property="@nameof(Employee.Country)" Title="Country" />
+        </Columns>
+        <LoadingTemplate>
+            <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+        </LoadingTemplate>
+    </RadzenDataGrid>
+    ```
+  </Step>
+  <Step title="Implement the LoadData handler">
+    Pass the grid's filter, sort, and paging arguments directly to your OData service client.
+
+    ```csharp
+    @code {
+        bool isLoading;
+        int count;
+        ODataEnumerable<Employee> employees;
+        RadzenDataGrid<Employee> grid;
+
+        NorthwindODataService service = new NorthwindODataService("https://services.example.com/odata/Northwind/");
+
+        async Task LoadData(LoadDataArgs args)
+        {
+            isLoading = true;
+
+            var result = await service.GetEmployees(
+                filter:  args.Filter,
+                top:     args.Top,
+                skip:    args.Skip,
+                orderby: args.OrderBy,
+                count:   true,
+                expand:  "Orders($expand=Customer)"
+            );
+
+            employees = result.Value.AsODataEnumerable();
+            count = result.Count;
+
+            isLoading = false;
+        }
+    }
+    ```
+  </Step>
+</Steps>
+
+`args.Filter` already contains a valid OData `$filter` expression when `FilterMode` is `Advanced` or `Simple`. Pass it directly to your service — no manual conversion needed.
+
+---
+
+## OData query options reference
+
+| Option | LoadDataArgs property | Purpose |
+|---|---|---|
+| `$filter` | `args.Filter` | Filter rows by field values |
+| `$orderby` | `args.OrderBy` | Sort results (e.g. `"LastName asc"`) |
+| `$skip` | `args.Skip` | Skip N records (page offset) |
+| `$top` | `args.Top` | Return at most N records (page size) |
+| `$count=true` | — | Ask the service to return the total match count |
+| `$expand` | — | Include related navigation properties |
+| `$select` | — | Limit which fields are returned |
+
+---
+
+## Server-side filtering with IQueryable (QueryableExtension)
+
+If you host your own OData-style endpoint and have access to an `IQueryable<T>`, use `QueryableExtension` to apply filters server-side without writing expression trees by hand.
+
+```csharp
+using Radzen;
+
+// Apply a list of FilterDescriptors to an IQueryable
+var filtered = query.Where(
+    filters: loadDataArgs.Filters,
+    logicalFilterOperator: LogicalFilterOperator.And,
+    filterCaseSensitivity: FilterCaseSensitivity.CaseInsensitive
+);
+
+// Apply an OrderBy string from LoadDataArgs
+var sorted = filtered.OrderBy(loadDataArgs.OrderBy);
+
+// Count before paging
+int total = sorted.Count();
+
+// Page
+var page = sorted.Skip(loadDataArgs.Skip.Value).Take(loadDataArgs.Top.Value).ToList();
+```
+
+`QueryableExtension.Where` builds LINQ `Expression` trees from `FilterDescriptor` objects, so the resulting query is fully translatable to SQL by Entity Framework Core.
+
+---
+
+## Using RadzenDataFilter with OData
+
+`RadzenDataFilter` is a standalone filter component that can drive an OData grid. Call `dataFilter.ToODataFilterString()` to get an OData-compatible `$filter` expression from the component's current state, then combine it with the grid's own filter if needed.
+
+```csharp
+async Task LoadData(LoadDataArgs args)
+{
+    isLoading = true;
+
+    var filter = args.Filter;
+    if (dataFilter.Filters.Any())
+    {
+        // Merge DataFilter conditions with the grid's column filters
+        filter = !string.IsNullOrEmpty(filter)
+            ? $"({dataFilter.ToODataFilterString()}) and ({filter})"
+            : dataFilter.ToODataFilterString();
+    }
+
+    var result = await service.GetOrders(
+        filter:  filter,
+        top:     args.Top,
+        skip:    args.Skip,
+        orderby: args.OrderBy,
+        expand:  "Customer,Employee",
+        count:   true
+    );
+
+    filteredOrders = result.Value.AsODataEnumerable();
+    count = result.Count;
+
+    isLoading = false;
+}
+```
+
+<Tip>
+Set `FilterPopupRenderMode="PopupRenderMode.OnDemand"` on the grid to avoid rendering all filter popups on page load — this improves initial render performance when there are many columns.
+</Tip>

@@ -1,0 +1,415 @@
+---
+title: "Form Validation"
+description: "RadzenTemplateForm and built-in validators for Radzen Blazor forms: required, email, regex, length, numeric range, compare, custom, and data annotations."
+keywords: ["RadzenTemplateForm", "RadzenRequiredValidator", "RadzenEmailValidator", "form validation", "blazor validators"]
+---
+
+# Form validation
+
+`RadzenTemplateForm<TItem>` wraps a model in a Blazor `EditContext`, enabling client-side validation through a collection of validator components. Validators associate with a named input component and display an error message when the field fails validation.
+
+---
+
+## RadzenTemplateForm
+
+Bind your data model to the form via the `Data` parameter. Use the `Submit` callback for valid submissions and `InvalidSubmit` to handle validation failures.
+
+```razor
+<RadzenTemplateForm TItem="ContactModel"
+                    Data="@model"
+                    Submit="@OnSubmit"
+                    InvalidSubmit="@OnInvalidSubmit">
+    @* Fields and validators go here *@
+    <RadzenButton ButtonType="ButtonType.Submit" Text="Send" />
+</RadzenTemplateForm>
+
+@code {
+    class ContactModel
+    {
+        public string Name  { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+    }
+
+    ContactModel model = new();
+
+    void OnSubmit(ContactModel m)
+    {
+        Console.WriteLine($"Valid submission: {m.Name} <{m.Email}>");
+    }
+
+    void OnInvalidSubmit(FormInvalidSubmitEventArgs args)
+    {
+        Console.WriteLine("Submission blocked by validation errors.");
+    }
+}
+```
+
+### Checking validity programmatically
+
+```csharp
+if (form.IsValid)
+{
+    // all validators pass
+}
+```
+
+### Key parameters
+
+<ParamField path="Data" type="TItem" required>
+  The model instance. The form creates an `EditContext` from this object.
+</ParamField>
+
+<ParamField path="Submit" type="EventCallback<TItem>">
+  Fired when the form is submitted and all validators pass.
+</ParamField>
+
+<ParamField path="InvalidSubmit" type="EventCallback<FormInvalidSubmitEventArgs>">
+  Fired when the form is submitted but one or more validators fail.
+</ParamField>
+
+---
+
+## Validator placement and the Name attribute
+
+Every validator uses `Component` to identify which input it validates. This must match the `Name` attribute on the corresponding input component.
+
+```razor
+<RadzenTextBox Name="Email" @bind-Value="@model.Email" />
+<RadzenRequiredValidator Component="Email" Text="Email is required" />
+```
+
+<Note>
+  All validators are invisible when valid (`IsValid = true`). They render inline text when invalid. Use `Style="position:absolute"` on the validator to prevent layout shift when the message appears.
+</Note>
+
+---
+
+## RadzenRequiredValidator
+
+Ensures the field has a non-empty value. An empty string, `null`, or a value matching `DefaultValue` fails validation.
+
+```razor
+<RadzenTextBox Name="FullName" @bind-Value="@model.FullName" />
+<RadzenRequiredValidator Component="FullName"
+                         Text="Full name is required" />
+```
+
+Use `DefaultValue` for fields where a specific value means "nothing selected":
+
+```razor
+<RadzenDropDown Name="Country"
+                @bind-Value="@model.CountryId"
+                Data="@countries"
+                TextProperty="Name"
+                ValueProperty="Id" />
+<RadzenRequiredValidator Component="Country"
+                         DefaultValue="0"
+                         Text="Please select a country" />
+```
+
+### Parameters
+
+<ParamField path="Component" type="string" required>
+  The `Name` of the input component to validate.
+</ParamField>
+
+<ParamField path="Text" type="string" default="Required">
+  Error message shown when validation fails.
+</ParamField>
+
+<ParamField path="DefaultValue" type="object">
+  A value to treat as "empty". Validation fails if the component's value equals this.
+</ParamField>
+
+---
+
+## RadzenEmailValidator
+
+Validates that the field contains a properly formatted email address using .NET's `EmailAddressAttribute`. Empty or `null` values pass — combine with `RadzenRequiredValidator` when the field is mandatory.
+
+```razor
+<RadzenTextBox Name="Email" @bind-Value="@model.Email" />
+<RadzenRequiredValidator Component="Email" Text="Email is required" />
+<RadzenEmailValidator   Component="Email" Text="Enter a valid email address" />
+```
+
+### Parameters
+
+<ParamField path="Component" type="string" required>
+  The `Name` of the input component.
+</ParamField>
+
+<ParamField path="Text" type="string" default="Invalid email">
+  Error message shown when the email format is invalid.
+</ParamField>
+
+---
+
+## RadzenRegexValidator
+
+Validates that the field value matches a .NET regular expression. Empty values pass — add `RadzenRequiredValidator` if the field must be filled.
+
+```razor
+<RadzenTextBox Name="ZipCode" @bind-Value="@model.ZipCode" />
+<RadzenRegexValidator Component="ZipCode"
+                      Pattern="^\d{5}$"
+                      Text="ZIP code must be exactly 5 digits" />
+```
+
+```razor
+<RadzenTextBox Name="Phone" @bind-Value="@model.Phone" />
+<RadzenRegexValidator Component="Phone"
+                      Pattern="^\d{3}-\d{3}-\d{4}$"
+                      Text="Format must be 123-456-7890" />
+```
+
+### Parameters
+
+<ParamField path="Component" type="string" required>
+  The `Name` of the input component.
+</ParamField>
+
+<ParamField path="Pattern" type="string" required>
+  The regex pattern the value must match. Uses .NET `RegularExpressionAttribute` matching rules.
+</ParamField>
+
+<ParamField path="Text" type="string" default="Value should match">
+  Error message shown when the value does not match the pattern.
+</ParamField>
+
+---
+
+## RadzenLengthValidator
+
+Enforces minimum and/or maximum string length on a text input.
+
+```razor
+<RadzenTextBox Name="Username" @bind-Value="@model.Username" />
+<RadzenLengthValidator Component="Username"
+                        Min="3"
+                        Max="20"
+                        Text="Username must be 3–20 characters" />
+```
+
+### Parameters
+
+<ParamField path="Component" type="string" required>
+  The `Name` of the input component.
+</ParamField>
+
+<ParamField path="Min" type="number">
+  Minimum acceptable character count (inclusive). `null` means no minimum.
+</ParamField>
+
+<ParamField path="Max" type="number">
+  Maximum acceptable character count (inclusive). `null` means no maximum.
+</ParamField>
+
+<ParamField path="Text" type="string" default="Invalid length">
+  Error message shown when the length constraint is violated.
+</ParamField>
+
+---
+
+## RadzenNumericRangeValidator
+
+Validates that a numeric value falls within an inclusive min/max range. Works with any `IComparable` type including `int`, `decimal`, `double`, and `DateTime`.
+
+```razor
+<RadzenNumeric Name="Age" @bind-Value="@model.Age" TValue="int" />
+<RadzenNumericRangeValidator Component="Age"
+                              Min="18"
+                              Max="120"
+                              Text="Age must be between 18 and 120" />
+```
+
+```razor
+@* Minimum only *@
+<RadzenNumeric Name="Quantity" @bind-Value="@model.Quantity" TValue="int" />
+<RadzenNumericRangeValidator Component="Quantity"
+                              Min="1"
+                              Text="Quantity must be at least 1" />
+```
+
+### Parameters
+
+<ParamField path="Component" type="string" required>
+  The `Name` of the input component.
+</ParamField>
+
+<ParamField path="Min" type="IComparable">
+  Minimum allowed value (inclusive). At least one of `Min` or `Max` must be set.
+</ParamField>
+
+<ParamField path="Max" type="IComparable">
+  Maximum allowed value (inclusive).
+</ParamField>
+
+<ParamField path="AllowNull" type="boolean" default="false">
+  When `true`, `null` values pass validation (for optional nullable numeric fields).
+</ParamField>
+
+<ParamField path="Text" type="string" default="Not in the valid range">
+  Error message shown when the value is outside the range.
+</ParamField>
+
+---
+
+## RadzenCompareValidator
+
+Compares the field value against a fixed value (or another field's value) using a `CompareOperator`. Most commonly used for password confirmation.
+
+```razor
+<RadzenPassword Name="Password"        @bind-Value="@model.Password" />
+<RadzenPassword Name="ConfirmPassword" @bind-Value="@model.ConfirmPassword" />
+<RadzenCompareValidator Component="ConfirmPassword"
+                         Value="@model.Password"
+                         Operator="CompareOperator.Equal"
+                         Text="Passwords must match" />
+```
+
+Numeric comparison example:
+
+```razor
+<RadzenNumeric Name="StartYear" @bind-Value="@model.StartYear" TValue="int" />
+<RadzenNumeric Name="EndYear"   @bind-Value="@model.EndYear"   TValue="int" />
+<RadzenCompareValidator Component="EndYear"
+                         Value="@model.StartYear"
+                         Operator="CompareOperator.GreaterThanEqual"
+                         Text="End year must be on or after start year" />
+```
+
+### Parameters
+
+<ParamField path="Component" type="string" required>
+  The `Name` of the input to validate.
+</ParamField>
+
+<ParamField path="Value" type="object">
+  The value to compare against. This is typically another field on your model.
+</ParamField>
+
+<ParamField path="Operator" type="CompareOperator" default="Equal">
+  The comparison: `Equal`, `NotEqual`, `GreaterThan`, `GreaterThanEqual`, `LessThan`, or `LessThanEqual`.
+</ParamField>
+
+<ParamField path="Text" type="string" default="Value should match">
+  Error message shown when the comparison fails.
+</ParamField>
+
+---
+
+## RadzenCustomValidator
+
+Runs an arbitrary validation function, useful for rules that don't fit the built-in validators (e.g., database uniqueness checks).
+
+```razor
+<RadzenTextBox Name="Handle" @bind-Value="@model.Handle" />
+<RadzenCustomValidator Component="Handle"
+                        Validator="@ValidateHandle"
+                        Text="This handle is already taken" />
+
+@code {
+    async Task<bool> ValidateHandle()
+    {
+        return await UserService.IsHandleAvailableAsync(model.Handle);
+    }
+}
+```
+
+---
+
+## RadzenDataAnnotationValidator
+
+Integrates standard `System.ComponentModel.DataAnnotations` attributes (`[Required]`, `[StringLength]`, `[Range]`, `[RegularExpression]`, etc.) declared on your model class.
+
+```razor
+<RadzenTemplateForm TItem="OrderLine" Data="@line" Submit="@OnSubmit">
+    <RadzenDataAnnotationValidator />
+    <RadzenNumeric Name="Qty" @bind-Value="@line.Quantity" TValue="int" />
+    <RadzenValidationSummary />
+    <RadzenButton ButtonType="ButtonType.Submit" Text="Add to order" />
+</RadzenTemplateForm>
+
+@code {
+    class OrderLine
+    {
+        [Range(1, 999, ErrorMessage = "Quantity must be 1–999.")]
+        public int Quantity { get; set; } = 1;
+    }
+    OrderLine line = new();
+    void OnSubmit(OrderLine l) { /* save */ }
+}
+```
+
+---
+
+## Complete form example
+
+The following example combines multiple validators in a realistic registration form:
+
+```razor
+<RadzenTemplateForm TItem="RegisterModel"
+                    Data="@model"
+                    Submit="@OnSubmit"
+                    InvalidSubmit="@OnInvalidSubmit">
+
+    <RadzenFormField Text="Full name">
+        <RadzenTextBox Name="Name" @bind-Value="@model.Name" />
+    </RadzenFormField>
+    <RadzenRequiredValidator Component="Name" Text="Full name is required" />
+    <RadzenLengthValidator   Component="Name" Min="2" Text="Name must be at least 2 characters" />
+
+    <RadzenFormField Text="Email address">
+        <RadzenTextBox Name="Email" @bind-Value="@model.Email" />
+    </RadzenFormField>
+    <RadzenRequiredValidator Component="Email" Text="Email is required" />
+    <RadzenEmailValidator    Component="Email" Text="Enter a valid email address" />
+
+    <RadzenFormField Text="Age">
+        <RadzenNumeric Name="Age" @bind-Value="@model.Age" TValue="int" />
+    </RadzenFormField>
+    <RadzenNumericRangeValidator Component="Age"
+                                  Min="18"
+                                  Text="You must be at least 18 years old" />
+
+    <RadzenFormField Text="Password">
+        <RadzenPassword Name="Password" @bind-Value="@model.Password" />
+    </RadzenFormField>
+    <RadzenRequiredValidator Component="Password" Text="Password is required" />
+    <RadzenLengthValidator   Component="Password" Min="8" Text="Password must be at least 8 characters" />
+
+    <RadzenFormField Text="Confirm password">
+        <RadzenPassword Name="Confirm" @bind-Value="@model.Confirm" />
+    </RadzenFormField>
+    <RadzenCompareValidator Component="Confirm"
+                             Value="@model.Password"
+                             Text="Passwords do not match" />
+
+    <RadzenButton ButtonType="ButtonType.Submit" Text="Register" />
+    <RadzenButton ButtonType="ButtonType.Reset"  Text="Clear" Click="@(() => model = new())" />
+</RadzenTemplateForm>
+
+@code {
+    class RegisterModel
+    {
+        public string Name     { get; set; } = string.Empty;
+        public string Email    { get; set; } = string.Empty;
+        public int    Age      { get; set; }
+        public string Password { get; set; } = string.Empty;
+        public string Confirm  { get; set; } = string.Empty;
+    }
+
+    RegisterModel model = new();
+
+    void OnSubmit(RegisterModel m)
+    {
+        Console.WriteLine($"Registered: {m.Name} ({m.Email})");
+    }
+
+    void OnInvalidSubmit(FormInvalidSubmitEventArgs _)
+    {
+        Console.WriteLine("Please fix the errors above.");
+    }
+}
+```

@@ -1,0 +1,453 @@
+---
+title: "Menus"
+description: "Navigation menu components for top bars, sidebars, context menus, profile dropdowns, and floating action buttons."
+keywords: ["menu", "navigation", "sidebar", "context menu", "panel menu", "profile menu", "fab menu", "RadzenMenu", "RadzenPanelMenu", "RadzenContextMenu", "blazor"]
+---
+
+Radzen Blazor provides five menu components to cover different navigation patterns: a horizontal top-bar menu, a collapsible sidebar menu, a right-click context menu, a profile/avatar dropdown, and a floating action button menu.
+
+## RadzenMenu
+
+`RadzenMenu` renders a horizontal menu bar with dropdown submenus. It is typically placed in an application header or toolbar. Items are defined using `RadzenMenuItem` as direct child content.
+
+```razor
+<RadzenMenu>
+    <RadzenMenuItem Text="Home" Path="/" Icon="home" />
+    <RadzenMenuItem Text="Data" Icon="storage">
+        <RadzenMenuItem Text="Orders" Path="/orders" Icon="receipt" />
+        <RadzenMenuItem Text="Customers" Path="/customers" Icon="people" />
+    </RadzenMenuItem>
+    <RadzenMenuItem Text="Reports" Path="/reports" Icon="bar_chart" />
+</RadzenMenu>
+```
+
+### Interaction mode
+
+By default submenus open on click. Set `ClickToOpen="false"` to open submenus on hover instead.
+
+```razor
+<RadzenMenu ClickToOpen="false">
+    ...
+</RadzenMenu>
+```
+
+### Flyout submenus
+
+Set `Flyout="true"` to make nested submenus cascade horizontally to the right rather than expanding vertically inline.
+
+```razor
+<RadzenMenu Flyout="true">
+    ...
+</RadzenMenu>
+```
+
+### Responsive behavior
+
+`RadzenMenu` collapses to a hamburger toggle button on small screens by default. Set `Responsive="false"` to always render items horizontally regardless of viewport width.
+
+### Click event
+
+`RadzenMenu` exposes a top-level `Click` event that fires for every item click. `RadzenMenuItem` also has its own `Click` event for per-item handling. Both receive `MenuItemEventArgs`.
+
+```razor
+<RadzenMenu Click="@OnMenuItemClick">
+    <RadzenMenuItem Text="File" Icon="folder">
+        <RadzenMenuItem Text="New" Value="new" Icon="add" />
+        <RadzenMenuItem Text="Open" Value="open" Icon="folder_open" />
+        <RadzenMenuItem Text="Save" Value="save" Icon="save" />
+    </RadzenMenuItem>
+</RadzenMenu>
+
+@code {
+    void OnMenuItemClick(MenuItemEventArgs args)
+    {
+        Console.WriteLine($"Clicked: {args.Text}, Value: {args.Value}");
+    }
+}
+```
+
+`MenuItemEventArgs` inherits from `MouseEventArgs` and adds:
+
+<ParamField path="Text" type="string">
+  The `Text` property of the clicked menu item.
+</ParamField>
+
+<ParamField path="Value" type="object">
+  The `Value` property of the clicked menu item.
+</ParamField>
+
+<ParamField path="Path" type="string">
+  The `Path` property of the clicked menu item.
+</ParamField>
+
+### RadzenMenuItem parameters
+
+<ParamField path="Text" type="string">
+  Label text displayed for the item.
+</ParamField>
+
+<ParamField path="Path" type="string">
+  Navigation URL. When set, clicking the item navigates to this path using `NavigationManager`. Cannot be combined with a `Click` handler for navigation — set `Path` for links and use `Click` for actions.
+</ParamField>
+
+<ParamField path="Icon" type="string">
+  Material icon name rendered to the left of the label (e.g., `"home"`, `"settings"`).
+</ParamField>
+
+<ParamField path="IconColor" type="string">
+  CSS color applied to the icon (e.g., `"#fc544d"` or `"var(--rz-primary)"`).
+</ParamField>
+
+<ParamField path="Image" type="string">
+  URL of an image to display instead of an icon.
+</ParamField>
+
+<ParamField path="Value" type="object">
+  Arbitrary value associated with the item, available in `MenuItemEventArgs.Value` on click.
+</ParamField>
+
+<ParamField path="Target" type="string">
+  HTML `target` attribute for the link (e.g., `"_blank"` to open in a new tab).
+</ParamField>
+
+<ParamField path="Disabled" type="bool" default="false">
+  Prevents interaction and applies a disabled visual style.
+</ParamField>
+
+<ParamField path="Match" type="NavLinkMatch" default="Prefix">
+  Controls active-link matching behavior. Mirrors Blazor's `NavLinkMatch` enum.
+</ParamField>
+
+<ParamField path="Template" type="RenderFragment">
+  Custom render fragment replacing the default item content.
+</ParamField>
+
+<ParamField path="ChildContent" type="RenderFragment">
+  Nested `RadzenMenuItem` components that form a submenu.
+</ParamField>
+
+### Keyboard navigation
+
+| Key | Action |
+|-----|--------|
+| `Tab` | Focus the menu |
+| `Left Arrow` / `Right Arrow` | Move between top-level items |
+| `Down Arrow` | Open submenu / move to next item |
+| `Up Arrow` | Move to previous item |
+| `Space` / `Enter` on expandable item | Toggle submenu |
+| `Escape` | Collapse open submenu |
+| `Space` / `Enter` on leaf item | Navigate or invoke click |
+
+---
+
+## RadzenPanelMenu
+
+`RadzenPanelMenu` renders a vertical collapsible menu suited for application sidebars. Items are defined with `RadzenPanelMenuItem`.
+
+```razor
+<RadzenPanelMenu>
+    <RadzenPanelMenuItem Text="Dashboard" Path="/" Icon="dashboard" />
+    <RadzenPanelMenuItem Text="Orders" Icon="receipt">
+        <RadzenPanelMenuItem Text="All Orders" Path="/orders" />
+        <RadzenPanelMenuItem Text="Pending" Path="/orders/pending" />
+        <RadzenPanelMenuItem Text="Archived" Path="/orders/archived" Disabled="true" />
+    </RadzenPanelMenuItem>
+    <RadzenPanelMenuItem Text="Customers" Path="/customers" Icon="people" />
+    <RadzenPanelMenuItem Text="Reports" Path="/reports" Icon="bar_chart" />
+</RadzenPanelMenu>
+```
+
+Active-link detection is automatic: `RadzenPanelMenuItem` compares its `Path` against the current URL and applies an active style. Parent items containing an active child are expanded automatically.
+
+### Multiple expanded items
+
+By default multiple items can be expanded simultaneously (`Multiple="true"`). Set `Multiple="false"` to collapse all other items when a new one is expanded (accordion behavior).
+
+```razor
+<RadzenPanelMenu Multiple="false">
+    ...
+</RadzenPanelMenu>
+```
+
+### Display style
+
+The `DisplayStyle` parameter controls how icons and labels are arranged.
+
+| Value | Appearance |
+|-------|-----------|
+| `MenuItemDisplayStyle.IconAndText` (default) | Icon to the left of the label |
+| `MenuItemDisplayStyle.Icon` | Icon only — labels hidden |
+| `MenuItemDisplayStyle.IconAndTextStacked` | Icon above label (navigation rail layout) |
+
+```razor
+<RadzenPanelMenu DisplayStyle="MenuItemDisplayStyle.Icon">
+    ...
+</RadzenPanelMenu>
+```
+
+### Click event and item parameters
+
+`RadzenPanelMenu` exposes the same top-level `Click` event as `RadzenMenu`, and `RadzenPanelMenuItem` exposes an identical per-item `Click` event. Parameters match those of `RadzenMenuItem` with one addition:
+
+<ParamField path="Expanded" type="bool" default="false">
+  Initial expanded state of an item that has children. Bind with `@bind-Expanded` to track or control expansion programmatically.
+</ParamField>
+
+<ParamField path="ExpandedChanged" type="EventCallback<bool>">
+  Fires when the item's expanded state changes.
+</ParamField>
+
+<ParamField path="Selected" type="bool" default="false">
+  Manually marks the item as selected. The component also sets this automatically based on URL matching.
+</ParamField>
+
+<Tip>
+  When navigating to a deep URL, the corresponding panel menu item and all its ancestors expand automatically so the active item is always visible without any extra setup.
+</Tip>
+
+### Keyboard navigation
+
+| Key | Action |
+|-----|--------|
+| `Tab` | Focus the panel menu |
+| `Down Arrow` | Move to next item |
+| `Up Arrow` | Move to previous item |
+| `Space` / `Enter` on expandable item | Toggle expanded/collapsed |
+| `Space` / `Enter` on leaf item | Navigate or invoke click |
+
+---
+
+## RadzenContextMenu
+
+`RadzenContextMenu` renders a context menu at the cursor position when triggered via `ContextMenuService`. It requires the service to be registered and `<RadzenContextMenu />` to be placed in your layout.
+
+### Setup
+
+<Steps>
+  <Step title="Register the service">
+    ```csharp
+    builder.Services.AddRadzenComponents();
+    ```
+    Or individually:
+    ```csharp
+    builder.Services.AddScoped<ContextMenuService>();
+    ```
+  </Step>
+  <Step title="Add RadzenContextMenu to your layout">
+    Place the component once in `MainLayout.razor`:
+    ```razor
+    <RadzenContextMenu />
+    ```
+  </Step>
+  <Step title="Inject the service">
+    ```razor
+    @inject ContextMenuService ContextMenuService
+    ```
+  </Step>
+</Steps>
+
+### Opening with a list of items
+
+Pass a `List<ContextMenuItem>` to display a simple item list. The optional callback receives the clicked item.
+
+```razor
+@inject ContextMenuService ContextMenuService
+
+<RadzenButton Text="Right-click me"
+              ContextMenu="@(args => ShowContextMenu(args))" />
+
+@code {
+    void ShowContextMenu(MouseEventArgs args)
+    {
+        ContextMenuService.Open(args,
+            new List<ContextMenuItem>
+            {
+                new ContextMenuItem { Text = "Edit",   Value = "edit",   Icon = "edit" },
+                new ContextMenuItem { Text = "Copy",   Value = "copy",   Icon = "content_copy" },
+                new ContextMenuItem { Text = "Delete", Value = "delete", Icon = "delete", Disabled = false }
+            },
+            OnMenuItemClick);
+    }
+
+    void OnMenuItemClick(MenuItemEventArgs args)
+    {
+        Console.WriteLine($"Selected: {args.Value}");
+        ContextMenuService.Close();
+    }
+}
+```
+
+### Opening with custom content
+
+Pass a `RenderFragment` for full control over the menu contents, including separators, icons, and badges.
+
+```razor
+@inject ContextMenuService ContextMenuService
+
+<div @oncontextmenu="ShowContextMenu" @oncontextmenu:preventDefault="true">
+    Right-click this area
+</div>
+
+@code {
+    void ShowContextMenu(MouseEventArgs args)
+    {
+        ContextMenuService.Open(args, ds =>
+            @<RadzenMenu Click="OnClick">
+                <RadzenMenuItem Text="View details" Icon="info" />
+                <RadzenMenuItem Separator="true" />
+                <RadzenMenuItem Text="Delete" Icon="delete" />
+            </RadzenMenu>
+        );
+    }
+
+    void OnClick(MenuItemEventArgs args)
+    {
+        ContextMenuService.Close();
+    }
+}
+```
+
+<Note>
+  Call `ContextMenuService.Close()` from your click handler to dismiss the context menu after the user selects an item.
+</Note>
+
+---
+
+## RadzenProfileMenu
+
+`RadzenProfileMenu` renders a compact dropdown suited for user profile or account navigation in application headers. Place avatar content or text in `ChildContent`; place `RadzenProfileMenuItem` components as the dropdown items.
+
+```razor
+<RadzenProfileMenu>
+    <Template>
+        <RadzenImage Path="/images/avatar.png" Style="width:36px;height:36px;border-radius:50%;" />
+    </Template>
+    <ChildContent>
+        <RadzenProfileMenuItem Text="My Profile" Path="/profile" Icon="person" />
+        <RadzenProfileMenuItem Text="Settings"   Path="/settings" Icon="settings" />
+        <RadzenProfileMenuItem Text="Sign out"   Path="/logout"   Icon="logout" />
+    </ChildContent>
+</RadzenProfileMenu>
+```
+
+### Parameters
+
+<ParamField path="Template" type="RenderFragment">
+  Content rendered as the toggle trigger (typically an avatar image or username).
+</ParamField>
+
+<ParamField path="ShowIcon" type="bool" default="true">
+  Whether to show the chevron/arrow icon next to the trigger.
+</ParamField>
+
+<ParamField path="Click" type="EventCallback<RadzenProfileMenuItem>">
+  Fires when a profile menu item is clicked.
+</ParamField>
+
+### Keyboard navigation
+
+| Key | Action |
+|-----|--------|
+| `Tab` | Focus the profile menu toggle |
+| `Space` / `Enter` | Open the dropdown |
+| `Down Arrow` / `Up Arrow` | Move between items |
+| `Space` / `Enter` on an item | Navigate or invoke click |
+| `Escape` | Close the dropdown |
+
+---
+
+## RadzenFabMenu
+
+`RadzenFabMenu` renders a floating action button that expands into a set of action items when clicked. It is fixed-positioned and is typically placed at the bottom corner of the screen.
+
+```razor
+<RadzenFabMenu Icon="add" ToggleIcon="close" AriaLabel="Open actions">
+    <RadzenFabMenuItem Text="New file"   Icon="description" Click="@OnNewFile" />
+    <RadzenFabMenuItem Text="New folder" Icon="folder"      Click="@OnNewFolder" />
+    <RadzenFabMenuItem Text="Upload"     Icon="upload"      Click="@OnUpload" />
+</RadzenFabMenu>
+
+@code {
+    void OnNewFile(MouseEventArgs args)   => Console.WriteLine("New file");
+    void OnNewFolder(MouseEventArgs args) => Console.WriteLine("New folder");
+    void OnUpload(MouseEventArgs args)    => Console.WriteLine("Upload");
+}
+```
+
+<Note>
+  A FAB menu should contain 2–6 closely related actions grouped under a single primary action. Avoid mixing unrelated actions.
+</Note>
+
+### Expansion direction
+
+The `Direction` property controls which way items fan out from the button.
+
+| Value | Behavior |
+|-------|----------|
+| `FabMenuDirection.Top` (default) | Items expand upward |
+| `FabMenuDirection.Bottom` | Items expand downward |
+| `FabMenuDirection.Left` | Items expand to the left |
+| `FabMenuDirection.Right` | Items expand to the right |
+| `FabMenuDirection.Start` | Logical start direction (RTL-aware) |
+| `FabMenuDirection.End` | Logical end direction (RTL-aware) |
+
+```razor
+<RadzenFabMenu Icon="add" Direction="FabMenuDirection.Right">
+    ...
+</RadzenFabMenu>
+```
+
+### Parameters
+
+<ParamField path="Icon" type="string" default="add">
+  Material icon shown on the button when the menu is closed.
+</ParamField>
+
+<ParamField path="ToggleIcon" type="string" default="close">
+  Material icon shown on the button when the menu is open.
+</ParamField>
+
+<ParamField path="ButtonStyle" type="ButtonStyle" default="Primary">
+  Visual style of the FAB button.
+</ParamField>
+
+<ParamField path="ToggleButtonStyle" type="ButtonStyle" default="Base">
+  Visual style of the FAB button in the open/toggled state.
+</ParamField>
+
+<ParamField path="Size" type="ButtonSize" default="Large">
+  Size of the FAB button.
+</ParamField>
+
+<ParamField path="Variant" type="Variant" default="Filled">
+  Variant (Filled, Outlined, Text) applied to the button.
+</ParamField>
+
+<ParamField path="Direction" type="FabMenuDirection" default="Top">
+  Direction in which menu items expand from the button.
+</ParamField>
+
+<ParamField path="IsOpen" type="bool" default="false">
+  Controls the open state. Supports two-way binding with `@bind-IsOpen`.
+</ParamField>
+
+<ParamField path="Gap" type="string" default="0.25rem">
+  CSS gap between expanded item buttons.
+</ParamField>
+
+<ParamField path="Disabled" type="bool" default="false">
+  Disables the FAB button.
+</ParamField>
+
+<ParamField path="AriaLabel" type="string">
+  `aria-label` for the toggle button, required for accessibility.
+</ParamField>
+
+### Keyboard navigation
+
+| Key | Action |
+|-----|--------|
+| `Tab` | Focus the FAB toggle button |
+| `Enter` / `Space` | Expand or collapse the menu |
+| `Tab` (when expanded) | Navigate between items |
+| `Enter` / `Space` on an item | Activate the item |

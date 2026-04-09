@@ -1,0 +1,173 @@
+---
+title: "Render Modes"
+description: "How Blazor render modes affect Radzen components, and how to configure interactivity for SSR, Server, WebAssembly, and Auto modes."
+---
+
+Blazor (.NET 8+) introduced per-component and per-page render modes that control where and how a component runs. Understanding how these modes interact with Radzen components prevents common pitfalls when building apps that mix static and interactive rendering.
+
+## Render modes overview
+
+| Mode | Where it runs | Interactivity |
+|---|---|---|
+| **Static SSR** | Server only, no circuit | None — HTML only |
+| **InteractiveServer** | Server via SignalR | Full |
+| **InteractiveWebAssembly** | Browser (WASM) | Full |
+| **InteractiveAuto** | Server first, then WASM after download | Full |
+
+<Note>
+All interactive features of Radzen Blazor components — event callbacks, two-way binding, dialogs, tooltips, notifications — require interactivity. They do not function in static SSR.
+</Note>
+
+## Setting the render mode
+
+### Application-wide
+
+The most common approach is to set a render mode on `Routes.razor` or directly on the `Router` component, which makes every page in your app interactive:
+
+```razor
+<!-- App.razor -->
+<Routes @rendermode="InteractiveAuto" />
+```
+
+This single change makes all pages interactive. Use the render mode that matches your application's hosting model.
+
+### Per-page
+
+You can set the render mode on individual pages using the `@rendermode` directive at the top of the page file:
+
+```razor
+@page "/dashboard"
+@rendermode InteractiveServer
+
+<RadzenDataGrid ... />
+```
+
+### Per-component
+
+For pages that are otherwise static, you can make a single component interactive by setting `@rendermode` on the component tag itself:
+
+```razor
+<!-- The page is static SSR, but this one component is interactive -->
+<RadzenButton Text="Click me" Click="@OnClick" @rendermode="InteractiveServer" />
+```
+
+<Warning>
+A component rendered with an interactive render mode must not have an ancestor that is rendered with static SSR. The interactive render mode must be set on the outermost ancestor that needs interactivity, not on a nested child inside a static parent.
+</Warning>
+
+## Dialog, Tooltip, Notification, and ContextMenu
+
+`RadzenDialog`, `RadzenTooltip`, `RadzenNotification`, and `RadzenContextMenu` are outlet components — they render outside of the component tree and require a `<RadzenComponents />` placeholder in your layout. In .NET 8+ apps with static SSR as the default, you must give this placeholder an interactive render mode:
+
+<Steps>
+  <Step title="Add RadzenComponents to your layout">
+    Open `MainLayout.razor` and add `<RadzenComponents />` with an explicit render mode:
+
+    ```razor
+    <!-- MainLayout.razor -->
+    @inherits LayoutComponentBase
+
+    <RadzenComponents @rendermode="InteractiveAuto" />
+
+    @Body
+    ```
+
+    Use the render mode that matches what you have enabled for your application (`InteractiveServer`, `InteractiveWebAssembly`, or `InteractiveAuto`).
+  </Step>
+  <Step title="Register services">
+    Open `Program.cs` and register the Radzen services before `builder.Build()`:
+
+    ```csharp
+    builder.Services.AddRadzenComponents();
+    ```
+  </Step>
+</Steps>
+
+<Note>
+`RadzenDialog`, `RadzenContextMenu`, `RadzenTooltip`, and `RadzenNotification` will not work in static render mode (SSR). The `<RadzenComponents>` placeholder must always be given an interactive render mode.
+</Note>
+
+## Which components work in static SSR?
+
+Components that only produce HTML output and have no interactive event handling work in static SSR. Components that rely on JavaScript interop, SignalR, or event callbacks do not.
+
+| Works in static SSR | Requires interactivity |
+|---|---|
+| `RadzenText`, `RadzenImage`, `RadzenCard` | `RadzenButton` (Click events) |
+| `RadzenStack`, `RadzenRow`, `RadzenColumn` | `RadzenDataGrid` (sort, filter, page) |
+| Purely presentational layout components | `RadzenDialog`, `RadzenTooltip` |
+| | `RadzenDropDown`, `RadzenTextBox` (two-way binding) |
+| | `RadzenChart` (tooltips, interactions) |
+| | `RadzenAIChat` |
+
+## Choosing a render mode
+
+<Tabs>
+  <Tab title="InteractiveAuto (recommended)">
+    Best for most new .NET 8+ apps. The component renders interactively on the server first (fast initial load), then switches to WebAssembly after the runtime downloads.
+
+    ```razor
+    <Routes @rendermode="InteractiveAuto" />
+    ```
+
+    Also set on `RadzenComponents`:
+
+    ```razor
+    <RadzenComponents @rendermode="InteractiveAuto" />
+    ```
+  </Tab>
+  <Tab title="InteractiveServer">
+    All interactivity runs on the server over SignalR. No WASM download required. Best when you need server-side resources (databases, secrets) directly in components.
+
+    ```razor
+    <Routes @rendermode="InteractiveServer" />
+    ```
+
+    ```razor
+    <RadzenComponents @rendermode="InteractiveServer" />
+    ```
+  </Tab>
+  <Tab title="InteractiveWebAssembly">
+    All interactivity runs in the browser. Requires a WASM download on first load. Best for offline scenarios or when you want to reduce server load.
+
+    ```razor
+    <Routes @rendermode="InteractiveWebAssembly" />
+    ```
+
+    ```razor
+    <RadzenComponents @rendermode="InteractiveWebAssembly" />
+    ```
+  </Tab>
+  <Tab title="Static SSR">
+    No render mode set. Pages render once on the server and ship plain HTML. Only use for purely informational pages with no Radzen interactive components.
+
+    ```razor
+    <!-- No @rendermode directive — static by default -->
+    @page "/about"
+
+    <RadzenText TextStyle="TextStyle.H2">About</RadzenText>
+    ```
+  </Tab>
+</Tabs>
+
+## RadzenTheme in .NET 8+
+
+`RadzenTheme` supports interactive theme switching at runtime and needs a render mode when placed in `App.razor`:
+
+```razor
+<!-- App.razor -->
+<head>
+    <RadzenTheme Theme="material" @rendermode="InteractiveAuto" />
+</head>
+```
+
+If you do not need to change the theme at runtime, you can omit `@rendermode` and load the theme CSS directly instead:
+
+```html
+<link rel="stylesheet" href="_content/Radzen.Blazor/css/material-base.css" />
+```
+
+## Further reading
+
+- [Blazor render modes (Microsoft docs)](https://learn.microsoft.com/en-us/aspnet/core/blazor/components/render-modes)
+- [Static SSR limitations](https://learn.microsoft.com/en-us/aspnet/core/blazor/components/render-modes#static-server-side-rendering-static-ssr)

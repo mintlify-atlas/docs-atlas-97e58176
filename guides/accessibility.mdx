@@ -1,0 +1,140 @@
+---
+title: "Accessibility"
+description: "WCAG 2.2 support, ARIA attributes, keyboard navigation, RTL layouts, and screen reader compatibility in Radzen Blazor Components."
+---
+
+Radzen Blazor Components are built with accessibility as a first-class concern. The library helps you meet WAI-ARIA, WCAG 2.2, and Section 508 requirements out of the box, while giving you the tools to go further when your application demands it.
+
+<Note>
+Using accessible components is necessary but not sufficient. Incorrect positioning, missing labels, or low-contrast configurations in your layouts can still introduce barriers. Always test your application against your target accessibility standard.
+</Note>
+
+## WCAG 2.2
+
+WCAG (Web Content Accessibility Guidelines) is the internationally recognized standard for accessible web content. WCAG 2.2 has been the W3C recommended specification since October 2023.
+
+Radzen Blazor Components target **WCAG 2.2 AA** as the baseline conformance level. An Accessibility Conformance Report (ACR) in VPAT® format is available for download:
+
+[Download Radzen Blazor Components VPAT](https://cdn.radzen.com/VPAT2.5Rev-INT-May2025-Radzen-Blazor-Components.pdf)
+
+## WCAG-compliant color palettes
+
+Each Radzen theme ships with a companion WCAG AA-compliant color set that replaces the default palette with colors that meet the 4.5:1 contrast ratio required by WCAG 2.2 Success Criterion 1.4.3.
+
+### Load the WCAG stylesheet manually
+
+Include the `[theme]-wcag.css` file immediately after the base theme stylesheet:
+
+```html
+<link rel="stylesheet" href="_content/Radzen.Blazor/css/standard-base.css" />
+<link rel="stylesheet" href="_content/Radzen.Blazor/css/standard-wcag.css" />
+```
+
+Replace `standard` with the name of your chosen theme (`material`, `fluent`, `default`, etc.).
+
+### Enable WCAG colors at runtime
+
+When you use `ThemeService`, call `SetWcag(true)` to switch to WCAG-compliant colors without a page reload:
+
+```csharp
+@inject ThemeService ThemeService
+
+// Enable WCAG-compliant colors
+ThemeService.SetWcag(true);
+
+// Disable and return to default colors
+ThemeService.SetWcag(false);
+```
+
+You can also pass WCAG options when changing the theme:
+
+```csharp
+ThemeService.SetTheme(new ThemeOptions
+{
+    Theme = "standard",
+    Wcag = true,
+    TriggerChange = true
+});
+```
+
+The `ThemeOptions.Wcag` property controls whether the WCAG color set is active. `ThemeService.Wcag` exposes the current state.
+
+### High-contrast colors (Pro)
+
+A higher-contrast swatch targeting WCAG 2.2 AAA is available as a premium feature through Radzen Blazor Studio with an active subscription.
+
+## Right-to-left (RTL) support
+
+Radzen components support right-to-left text direction for languages such as Arabic, Hebrew, and Persian. Enable RTL via `ThemeService`:
+
+```csharp
+@inject ThemeService ThemeService
+
+ThemeService.SetRightToLeft(true);
+```
+
+To set RTL together with a theme change:
+
+```csharp
+ThemeService.SetTheme(new ThemeOptions
+{
+    Theme = "material",
+    RightToLeft = true,
+    TriggerChange = true
+});
+```
+
+`ThemeService.RightToLeft` exposes the current direction. The `ThemeOptions.RightToLeft` property controls the setting when calling `SetTheme`.
+
+## ARIA attributes
+
+Radzen components use ARIA roles, states, and properties to expose semantics to assistive technologies. Examples include:
+
+- `role="dialog"` and `aria-modal="true"` on modal dialogs
+- `aria-expanded` on dropdowns and accordions
+- `aria-selected` on list items and tabs
+- `aria-live` regions on notifications
+- `aria-label` and `aria-describedby` on form inputs
+
+These attributes follow the [ARIA Authoring Practices Guide (APG)](https://www.w3.org/WAI/ARIA/apg/).
+
+## Semantic HTML
+
+Components render semantic HTML elements where appropriate — `<button>` for buttons, `<nav>` for navigation, `<table>` for data grids — so that the document structure is meaningful to screen readers without relying solely on ARIA attributes.
+
+## Screen reader compatibility
+
+Radzen components provide appropriate labels, roles, and live regions so screen reader users can understand and interact with them. To maximize compatibility:
+
+- Always set meaningful `Placeholder` and label text on form inputs.
+- Use `aria-label` or `aria-describedby` via `Attributes` when a visible label is not present.
+- Test with common screen readers (NVDA + Firefox, JAWS + Chrome, VoiceOver + Safari).
+
+## Keyboard navigation
+
+All interactive Radzen components are operable by keyboard alone with no focus traps. The following shortcuts apply across the component library:
+
+| Key | Action |
+|---|---|
+| `Tab` | Move focus to the next interactive element |
+| `Shift + Tab` | Move focus to the previous interactive element |
+| Arrow keys | Move focus within a complex component (grid rows, list items, tabs) |
+| `Space` or `Enter` | Toggle state or activate a focused element |
+| `Esc` | Close or collapse an open component (dialog, dropdown, tooltip) |
+
+Focus states are visible and consistent across all interactive elements so keyboard users always know which element has focus.
+
+## Responsive accessibility
+
+Accessibility features are maintained across breakpoints. All keyboard and screen reader behaviors work on desktop, tablet, and mobile viewports.
+
+## Applying guidelines in practice
+
+The components handle the technical requirements — ARIA, semantics, focus management — but your layouts and content choices also affect accessibility:
+
+- Avoid very small text sizes that fail WCAG 1.4.4 (Resize text).
+- Ensure form inputs have visible, associated labels (not just placeholder text).
+- Do not rely solely on color to convey information (WCAG 1.4.1).
+- Confirm that any custom `Style` overrides do not reduce the contrast below 4.5:1.
+
+For a structured evaluation process, see [Testing and Evaluating Web Accessibility](https://www.w3.org/WAI/test-evaluate/preliminary/) on the W3C website.

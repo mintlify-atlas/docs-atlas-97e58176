@@ -1,4 +1,26 @@
 ---
-title: 'Delete Plant'
-openapi: 'DELETE /plants/{id}'
+title: "AddRadzenCookieThemeService"
+description: "Persist the active theme in a browser cookie."
 ---
+
+## AddRadzenCookieThemeService
+
+Persist the active Radzen theme across page navigations and browser sessions using a cookie:
+
+```csharp
+builder.Services.AddRadzenComponents();
+builder.Services.AddRadzenCookieThemeService(options =>
+{
+    options.Name = "MyTheme";
+    options.Duration = TimeSpan.FromDays(365);
+    options.IsSecure = true;
+});
+```
+
+Then inject `CookieThemeService` in `MainLayout.razor` to activate it:
+
+```razor
+@inject CookieThemeService CookieThemeService
+```
+
+See [Theming](/theming) for full details.

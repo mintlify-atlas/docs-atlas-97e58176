@@ -1,0 +1,570 @@
+---
+title: "DataGrid"
+description: "A full-featured data grid component for displaying and manipulating tabular data with sorting, filtering, paging, grouping, inline editing, row selection, virtualization, and server-side data loading."
+---
+
+`RadzenDataGrid<TItem>` is the most capable component in the library. Each row represents one instance of `TItem`. Columns are defined inside a `<Columns>` fragment using `RadzenDataGridColumn<TItem>`.
+
+## Basic usage
+
+```razor
+<RadzenDataGrid Data="@orders" TItem="Order"
+                AllowSorting="true"
+                AllowFiltering="true"
+                AllowPaging="true"
+                PageSize="10">
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Property="OrderId" Title="Order ID" />
+        <RadzenDataGridColumn TItem="Order" Property="OrderDate" Title="Date" FormatString="{0:d}" />
+        <RadzenDataGridColumn TItem="Order" Property="CustomerName" Title="Customer" />
+        <RadzenDataGridColumn TItem="Order" Property="Total" Title="Total" FormatString="{0:C}" />
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    IEnumerable<Order> orders = GetOrders();
+}
+```
+
+## Column definition
+
+Each `RadzenDataGridColumn<TItem>` binds to a property on `TItem` via `Property`. Use `Title` for the header label and `FormatString` for display formatting.
+
+```razor
+<RadzenDataGridColumn TItem="Order" Property="OrderDate" Title="Date"
+                      FormatString="{0:d}" Width="140px" TextAlign="TextAlign.Center" />
+```
+
+### Custom cell template
+
+Use `Template` to take full control of cell rendering. The `Context` parameter holds the data item.
+
+```razor
+<RadzenDataGridColumn TItem="Order" Title="Customer" Sortable="false" Filterable="false">
+    <Template Context="order">
+        <RadzenBadge Text="@order.CustomerName" BadgeStyle="BadgeStyle.Info" />
+    </Template>
+</RadzenDataGridColumn>
+```
+
+### Footer template
+
+Aggregate data in the column footer with `FooterTemplate`.
+
+```razor
+<RadzenDataGridColumn TItem="Order" Property="Total" Title="Total" FormatString="{0:C}">
+    <FooterTemplate>
+        Total: <b>@String.Format("{0:C}", orders.Sum(o => o.Total))</b>
+    </FooterTemplate>
+</RadzenDataGridColumn>
+```
+
+### Multi-level column headers
+
+Nest columns inside a parent column's `Columns` fragment to create composite headers.
+
+```razor
+<RadzenDataGridColumn TItem="Order" Title="Shipping">
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Property="ShipName" Title="Name" />
+        <RadzenDataGridColumn TItem="Order" Property="ShipCity" Title="City" />
+        <RadzenDataGridColumn TItem="Order" Property="ShipCountry" Title="Country" />
+    </Columns>
+</RadzenDataGridColumn>
+```
+
+## Sorting
+
+<ParamField path="AllowSorting" type="bool" default="false">
+  Enable single- or multi-column header-click sorting.
+</ParamField>
+
+<ParamField path="AllowMultiColumnSorting" type="bool" default="false">
+  Allow holding Shift and clicking multiple column headers to sort by several columns simultaneously.
+</ParamField>
+
+<ParamField path="ShowMultiColumnSortingIndex" type="bool" default="false">
+  Display the numeric sort priority index next to each sorted column header.
+</ParamField>
+
+Per-column sorting can be disabled by setting `Sortable="false"` on a `RadzenDataGridColumn`.
+
+```razor
+<RadzenDataGrid Data="@orders" TItem="Order"
+                AllowSorting="true"
+                AllowMultiColumnSorting="true">
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Property="OrderDate" Title="Date" />
+        <RadzenDataGridColumn TItem="Order" Property="Total" Title="Total" />
+        <RadzenDataGridColumn TItem="Order" Title="Actions" Sortable="false" Filterable="false" />
+    </Columns>
+</RadzenDataGrid>
+```
+
+## Filtering
+
+<ParamField path="AllowFiltering" type="bool" default="false">
+  Enable per-column filtering.
+</ParamField>
+
+<ParamField path="FilterMode" type="FilterMode" default="FilterMode.Advanced">
+  Controls the filter UI style. Options: `Simple`, `SimpleWithMenu`, `Advanced`, `CheckBoxList`.
+</ParamField>
+
+<ParamField path="FilterCaseSensitivity" type="FilterCaseSensitivity" default="CaseInsensitive">
+  Whether string comparisons are case-sensitive.
+</ParamField>
+
+<ParamField path="LogicalFilterOperator" type="LogicalFilterOperator" default="And">
+  Default logical operator joining a column's two filter conditions. `And` or `Or`.
+</ParamField>
+
+<Tabs>
+  <Tab title="Simple filter row">
+    ```razor
+    <RadzenDataGrid Data="@orders" TItem="Order"
+                    AllowFiltering="true"
+                    FilterMode="FilterMode.Simple"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive">
+        <Columns>
+            <RadzenDataGridColumn TItem="Order" Property="CustomerName" Title="Customer" />
+            <RadzenDataGridColumn TItem="Order" Property="Total" Title="Total" />
+        </Columns>
+    </RadzenDataGrid>
+    ```
+  </Tab>
+  <Tab title="Advanced popup filter">
+    ```razor
+    <RadzenDataGrid Data="@orders" TItem="Order"
+                    AllowFiltering="true"
+                    FilterMode="FilterMode.Advanced">
+        <Columns>
+            <RadzenDataGridColumn TItem="Order" Property="CustomerName" Title="Customer" />
+        </Columns>
+    </RadzenDataGrid>
+    ```
+  </Tab>
+</Tabs>
+
+### Custom filter template
+
+Override the filter UI for a specific column with `FilterTemplate`.
+
+```razor
+<RadzenDataGridColumn TItem="Order" Property="Status" Title="Status">
+    <FilterTemplate Context="column">
+        <RadzenDropDown @bind-Value="@filterValue"
+                        Data="@statuses"
+                        Change="@(v => column.SetFilterValue(v))" />
+    </FilterTemplate>
+</RadzenDataGridColumn>
+```
+
+## Pagination
+
+<ParamField path="AllowPaging" type="bool" default="false">
+  Enable the built-in pager.
+</ParamField>
+
+<ParamField path="PageSize" type="int" default="10">
+  Number of rows per page.
+</ParamField>
+
+<ParamField path="PageSizeOptions" type="IEnumerable<int>">
+  List of page-size choices shown in the pager dropdown.
+</ParamField>
+
+<ParamField path="PagerHorizontalAlign" type="HorizontalAlign" default="Right">
+  Alignment of the pager controls.
+</ParamField>
+
+```razor
+<RadzenDataGrid Data="@orders" TItem="Order"
+                AllowPaging="true"
+                PageSize="20"
+                PageSizeOptions="@(new int[] { 10, 20, 50, 100 })">
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Property="OrderId" Title="ID" />
+    </Columns>
+</RadzenDataGrid>
+```
+
+## Grouping
+
+<ParamField path="AllowGrouping" type="bool" default="false">
+  Show the group panel above the grid. Users drag column headers there to group data.
+</ParamField>
+
+<ParamField path="HideGroupedColumn" type="bool" default="false">
+  Hide a column from the data area once it has been used as a group key.
+</ParamField>
+
+<ParamField path="GroupPanelText" type="string">
+  Instruction text shown inside the empty group panel.
+</ParamField>
+
+```razor
+<RadzenDataGrid Data="@orders" TItem="Order"
+                AllowGrouping="true"
+                AllowSorting="true"
+                AllowPaging="true" PageSize="10">
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Property="ShipCountry" Title="Country" />
+        <RadzenDataGridColumn TItem="Order" Property="CustomerName" Title="Customer" />
+        <RadzenDataGridColumn TItem="Order" Property="Total" Title="Total" FormatString="{0:C}" />
+    </Columns>
+</RadzenDataGrid>
+```
+
+Use `GroupHeaderTemplate` to customize the group row, and add per-group aggregates with `GroupFooterTemplate` on individual columns.
+
+## Row selection
+
+<ParamField path="SelectionMode" type="DataGridSelectionMode" default="Single">
+  `Single` — one row at a time. `Multiple` — multiple rows, requires a checkbox column or Shift/Ctrl click.
+</ParamField>
+
+<ParamField path="AllowRowSelectOnRowClick" type="bool" default="true">
+  Select rows by clicking anywhere on them, not just the checkbox.
+</ParamField>
+
+Bind the current selection with `@bind-Value` (single) or `Value` / `ValueChanged` (multiple).
+
+```razor
+<RadzenDataGrid Data="@orders" TItem="Order"
+                SelectionMode="DataGridSelectionMode.Multiple"
+                @bind-Value="@selectedOrders">
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Width="40px" Sortable="false" Filterable="false">
+            <HeaderTemplate>
+                <RadzenCheckBox TriState="false"
+                                TValue="bool"
+                                Value="@(selectedOrders != null && selectedOrders.Count == orders.Count())"
+                                Change="@(v => selectedOrders = v ? orders.ToList() : new())" />
+            </HeaderTemplate>
+            <Template Context="order">
+                <RadzenCheckBox TriState="false" TValue="bool"
+                                Value="@(selectedOrders != null && selectedOrders.Contains(order))" />
+            </Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="Order" Property="OrderId" Title="ID" />
+        <RadzenDataGridColumn TItem="Order" Property="CustomerName" Title="Customer" />
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    IList<Order> selectedOrders = new List<Order>();
+}
+```
+
+## Inline editing
+
+<ParamField path="EditMode" type="DataGridEditMode" default="Multiple">
+  `Single` — only one row editable at a time. `Multiple` — several rows can be in edit mode simultaneously.
+</ParamField>
+
+Call `EditRow(item)` to enter edit mode, `UpdateRow(item)` to commit, and `CancelEditRow(item)` to discard changes.
+
+```razor
+<RadzenDataGrid @ref="grid" Data="@orders" TItem="Order"
+                EditMode="DataGridEditMode.Single"
+                RowUpdate="@OnUpdateRow"
+                RowCreate="@OnCreateRow">
+    <HeaderTemplate>
+        <RadzenButton Icon="add_circle" Text="Add" Click="@InsertRow" />
+    </HeaderTemplate>
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Property="OrderDate" Title="Date">
+            <Template Context="order">
+                @order.OrderDate.ToShortDateString()
+            </Template>
+            <EditTemplate Context="order">
+                <RadzenDatePicker @bind-Value="order.OrderDate" Style="width:100%" />
+            </EditTemplate>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="Order" Property="Total" Title="Total" FormatString="{0:C}">
+            <EditTemplate Context="order">
+                <RadzenNumeric @bind-Value="order.Total" Style="width:100%" />
+            </EditTemplate>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="Order" Sortable="false" Filterable="false"
+                              TextAlign="TextAlign.Right">
+            <Template Context="order">
+                <RadzenButton Icon="edit" Click="@(() => EditRow(order))" />
+                <RadzenButton Icon="delete" Click="@(() => DeleteRow(order))" />
+            </Template>
+            <EditTemplate Context="order">
+                <RadzenButton Icon="check" ButtonStyle="ButtonStyle.Success"
+                              Click="@(() => SaveRow(order))" />
+                <RadzenButton Icon="close" Click="@(() => CancelEdit(order))" />
+            </EditTemplate>
+        </RadzenDataGridColumn>
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    RadzenDataGrid<Order> grid;
+
+    async Task EditRow(Order order) => await grid.EditRow(order);
+    async Task SaveRow(Order order) => await grid.UpdateRow(order);
+    void CancelEdit(Order order) => grid.CancelEditRow(order);
+
+    void OnUpdateRow(Order order)
+    {
+        // persist to database
+    }
+
+    async Task InsertRow()
+    {
+        var order = new Order();
+        await grid.InsertRow(order);
+    }
+
+    void OnCreateRow(Order order)
+    {
+        // persist new record to database
+    }
+
+    async Task DeleteRow(Order order)
+    {
+        // remove from data source
+        await grid.Reload();
+    }
+}
+```
+
+<Tip>
+Check `grid.IsValid` before calling `UpdateRow` to ensure all inline validators pass.
+</Tip>
+
+## Virtualization
+
+Enable `AllowVirtualization` for grids with tens of thousands of rows. The component renders only the visible rows using Blazor's built-in `Virtualize` component.
+
+<Note>
+Virtualization requires a fixed pixel height on the grid element (e.g., `Style="height:400px"`). It is incompatible with `AllowPaging`.
+</Note>
+
+<ParamField path="AllowVirtualization" type="bool" default="false">
+  Render only visible rows and load more as the user scrolls.
+</ParamField>
+
+<ParamField path="VirtualizationOverscanCount" type="int" default="3">
+  Extra rows rendered above and below the visible viewport to reduce blank space during fast scrolling.
+</ParamField>
+
+```razor
+<RadzenDataGrid Data="@orderDetails" TItem="OrderDetail"
+                AllowVirtualization="true"
+                AllowFiltering="true"
+                AllowSorting="true"
+                Style="height:500px">
+    <Columns>
+        <RadzenDataGridColumn TItem="OrderDetail" Property="OrderID" Title="Order ID" />
+        <RadzenDataGridColumn TItem="OrderDetail" Property="ProductID" Title="Product ID" />
+        <RadzenDataGridColumn TItem="OrderDetail" Property="UnitPrice" Title="Price"
+                              FormatString="{0:C}" />
+        <RadzenDataGridColumn TItem="OrderDetail" Property="Quantity" Title="Qty" />
+    </Columns>
+</RadzenDataGrid>
+```
+
+## Master-detail
+
+Use `Template` on the grid and bind `@bind-Value` to show detail content alongside a selection, or use a nested grid inside a template.
+
+```razor
+<RadzenDataGrid Data="@orders" TItem="Order" @bind-Value="@selectedOrders"
+                AllowFiltering="true" AllowPaging="true" AllowSorting="true">
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Property="OrderId" Title="Order ID" />
+        <RadzenDataGridColumn TItem="Order" Property="CustomerName" Title="Customer" />
+    </Columns>
+</RadzenDataGrid>
+
+@if (selectedOrders?.FirstOrDefault() is Order selected)
+{
+    <RadzenDataGrid Data="@selected.OrderDetails" TItem="OrderDetail">
+        <Columns>
+            <RadzenDataGridColumn TItem="OrderDetail" Property="ProductName" Title="Product" />
+            <RadzenDataGridColumn TItem="OrderDetail" Property="UnitPrice" Title="Price"
+                                  FormatString="{0:C}" />
+            <RadzenDataGridColumn TItem="OrderDetail" Property="Quantity" Title="Qty" />
+        </Columns>
+    </RadzenDataGrid>
+}
+
+@code {
+    IList<Order> selectedOrders = new List<Order>();
+}
+```
+
+## Server-side data (LoadData)
+
+When the data resides on a server, use the `LoadData` event. The grid will not sort or filter the data itself — your handler must apply the parameters and set `Count`.
+
+<ParamField path="LoadData" type="EventCallback<LoadDataArgs>">
+  Raised whenever the grid needs fresh data (page change, sort, filter). Handle this event for server-side operations.
+</ParamField>
+
+<ParamField path="Count" type="int">
+  Total number of records in the full (unfiltered, unpaged) dataset. Required when using `LoadData`.
+</ParamField>
+
+<ParamField path="IsLoading" type="bool" default="false">
+  Shows a loading overlay over the grid while data is being fetched.
+</ParamField>
+
+`LoadDataArgs` provides:
+
+| Property | Type | Description |
+|---|---|---|
+| `Skip` | `int?` | Records to skip (offset for the current page). |
+| `Top` | `int?` | Records to take (current page size). |
+| `OrderBy` | `string?` | Sort expression as a Dynamic LINQ string. |
+| `Filter` | `string?` | Filter expression as a Dynamic LINQ string. |
+| `Filters` | `IEnumerable<FilterDescriptor>?` | Typed filter descriptors. |
+| `Sorts` | `IEnumerable<SortDescriptor>?` | Typed sort descriptors. |
+
+```razor
+<RadzenDataGrid Data="@orders" TItem="Order"
+                LoadData="@LoadData"
+                Count="@count"
+                IsLoading="@isLoading"
+                AllowSorting="true"
+                AllowFiltering="true"
+                AllowPaging="true"
+                PageSize="20">
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Property="OrderId" Title="ID" />
+        <RadzenDataGridColumn TItem="Order" Property="CustomerName" Title="Customer" />
+        <RadzenDataGridColumn TItem="Order" Property="Total" Title="Total"
+                              FormatString="{0:C}" />
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    IEnumerable<Order> orders;
+    int count;
+    bool isLoading;
+
+    async Task LoadData(LoadDataArgs args)
+    {
+        isLoading = true;
+
+        var result = await orderService.GetOrdersAsync(
+            skip: args.Skip ?? 0,
+            top: args.Top ?? 20,
+            orderBy: args.OrderBy,
+            filter: args.Filter);
+
+        orders = result.Items;
+        count = result.Total;
+        isLoading = false;
+    }
+}
+```
+
+## Saving and restoring state
+
+`DataGridSettings` captures current column widths, filter values, sort orders, grouping, page number, and page size. Serialize it (e.g., to `localStorage` or a user preferences API) and reapply on load.
+
+```razor
+<RadzenDataGrid @ref="grid" Data="@orders" TItem="Order"
+                AllowSorting="true" AllowFiltering="true" AllowPaging="true"
+                AllowGrouping="true" AllowColumnResize="true"
+                LoadSettings="@LoadSettings"
+                SettingsChanged="@SaveSettings">
+    <Columns>
+        <RadzenDataGridColumn TItem="Order" Property="OrderId" Title="ID" />
+        <RadzenDataGridColumn TItem="Order" Property="CustomerName" Title="Customer" />
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    RadzenDataGrid<Order> grid;
+
+    void LoadSettings(DataGridLoadSettingsEventArgs args)
+    {
+        var json = localStorage.GetItem("grid-settings");
+        if (json != null)
+            args.Settings = JsonSerializer.Deserialize<DataGridSettings>(json);
+    }
+
+    void SaveSettings(DataGridSettings settings)
+    {
+        localStorage.SetItem("grid-settings", JsonSerializer.Serialize(settings));
+    }
+}
+```
+
+`DataGridSettings` properties:
+
+| Property | Type | Description |
+|---|---|---|
+| `Columns` | `IEnumerable<DataGridColumnSettings>` | Per-column width, visibility, order, and filter state. |
+| `Groups` | `IEnumerable<GroupDescriptor>` | Active grouping configuration. |
+| `CurrentPage` | `int?` | Current page number. |
+| `PageSize` | `int?` | Active page size. |
+
+## Frozen columns
+
+Set `Frozen="true"` on a column to lock it while the rest of the grid scrolls horizontally. Use `FrozenPosition` to place it on the right side.
+
+```razor
+<RadzenDataGridColumn TItem="Order" Property="OrderId" Title="ID"
+                      Width="80px" Frozen="true" />
+<!-- ... scrollable columns ... -->
+<RadzenDataGridColumn TItem="Order" Title="Actions"
+                      Frozen="true" FrozenPosition="FrozenColumnPosition.Right"
+                      Sortable="false" Filterable="false" />
+```
+
+## Key parameters reference
+
+### RadzenDataGrid
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `Data` | `IEnumerable<TItem>` | — | Data source. |
+| `TItem` | generic | — | Item type. |
+| `AllowSorting` | `bool` | `false` | Enable sorting. |
+| `AllowMultiColumnSorting` | `bool` | `false` | Multi-column sort. |
+| `AllowFiltering` | `bool` | `false` | Enable filtering. |
+| `FilterMode` | `FilterMode` | `Advanced` | Filter UI style. |
+| `AllowPaging` | `bool` | `false` | Enable paging. |
+| `PageSize` | `int` | `10` | Rows per page. |
+| `AllowGrouping` | `bool` | `false` | Enable drag-to-group panel. |
+| `AllowVirtualization` | `bool` | `false` | Virtualized row rendering. |
+| `SelectionMode` | `DataGridSelectionMode` | `Single` | Row selection behaviour. |
+| `AllowRowSelectOnRowClick` | `bool` | `true` | Row click selects. |
+| `EditMode` | `DataGridEditMode` | `Multiple` | Inline edit behaviour. |
+| `AllowColumnResize` | `bool` | `false` | Drag-to-resize columns. |
+| `AllowColumnReorder` | `bool` | `false` | Drag-to-reorder columns. |
+| `AllowColumnPicking` | `bool` | `false` | Column visibility picker. |
+| `HideGroupedColumn` | `bool` | `false` | Hide column after grouping. |
+| `Count` | `int` | `0` | Total record count for `LoadData`. |
+| `IsLoading` | `bool` | `false` | Show loading overlay. |
+| `Responsive` | `bool` | `false` | Horizontal scroll on small screens. |
+| `ShowEmptyMessage` | `bool` | `true` | Display message when no data. |
+
+### RadzenDataGridColumn
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `Property` | `string` | — | Data property name. Supports dot-notation for nested properties. |
+| `Title` | `string` | — | Column header text. |
+| `FormatString` | `string` | — | .NET format string, e.g. `{0:d}`, `{0:C}`. |
+| `Width` | `string` | — | CSS width, e.g. `200px`, `20%`. |
+| `TextAlign` | `TextAlign` | `Left` | Cell text alignment. |
+| `Sortable` | `bool` | `true` | Allow sorting on this column. |
+| `Filterable` | `bool` | `true` | Allow filtering on this column. |
+| `Groupable` | `bool` | `true` | Allow grouping by this column. |
+| `Frozen` | `bool` | `false` | Lock column during horizontal scroll. |
+| `FrozenPosition` | `FrozenColumnPosition` | `Left` | `Left` or `Right`. |
+| `Visible` | `bool` | `true` | Column visibility. |
+| `Template` | `RenderFragment<TItem>` | — | Custom cell content. |
+| `EditTemplate` | `RenderFragment<TItem>` | — | Cell content during edit mode. |
+| `HeaderTemplate` | `RenderFragment` | — | Custom header content. |
+| `FooterTemplate` | `RenderFragment` | — | Custom footer content. |
+| `FilterTemplate` | `RenderFragment<RadzenDataGridColumn<TItem>>` | — | Custom filter UI. |

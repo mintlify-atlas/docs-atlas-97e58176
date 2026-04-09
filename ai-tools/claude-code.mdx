@@ -1,43 +1,25 @@
 ---
-title: "Claude Code setup"
-description: "Configure Claude Code for your documentation workflow"
-icon: "asterisk"
+title: "VS Code support"
+description: "Using Radzen Blazor Components with Visual Studio Code."
 ---
 
-Set up Claude Code to help you write and maintain your Mintlify documentation.
+## Visual Studio Code
 
-## Prerequisites
+Radzen Blazor Components work with VS Code via the **C# Dev Kit** extension.
 
-- Active Claude subscription (Pro, Max, or API access)
+### Recommended extensions
 
-## Setup
+- **C# Dev Kit** — Full IntelliSense, project management, and debugging for .NET
+- **Blazor WASM Debugging** — Debug Blazor WebAssembly in the browser from VS Code
 
-<Steps>
-<Step title="Install Claude Code">
-  ```bash
-  npm install -g @anthropic-ai/claude-code
-  ```
-</Step>
+### Running the project
 
-<Step title="Install the Mintlify skill">
-  In your docs directory, run:
+Open the repository folder, then use the **Run and Debug** panel or the integrated terminal:
 
-  ```bash
-  npx skills add https://mintlify.com/docs
-  ```
+```bash
+dotnet run --project RadzenBlazorDemos.Server
+```
 
-  This gives Claude Code Mintlify's component reference, writing standards,
-  and workflow guidance.
-</Step>
+### IntelliSense for parameters
 
-<Step title="Customize project instructions">
-  Edit `AGENTS.md` in your project root to add project-specific terminology,
-  style preferences, and content boundaries.
-</Step>
-
-<Step title="Start writing with Claude Code">
-  ```bash
-  claude
-  ```
-</Step>
-</Steps>
+With C# Dev Kit installed, you get IntelliSense for all `RadzenDataGrid`, `RadzenDropDown`, and other component parameters directly in `.razor` files.

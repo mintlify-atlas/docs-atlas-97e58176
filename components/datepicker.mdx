@@ -1,0 +1,305 @@
+---
+title: "Date & Color Pickers"
+description: "Date, time, time-span, and color picker components for Radzen Blazor forms."
+keywords: ["RadzenDatePicker", "RadzenTimeSpanPicker", "RadzenColorPicker", "date picker", "time picker", "color picker", "blazor"]
+---
+
+# Date & color pickers
+
+Radzen Blazor offers three specialized pickers: `RadzenDatePicker<TValue>` for dates and times, `RadzenTimeSpanPicker<TValue>` for durations, and `RadzenColorPicker` for color selection.
+
+---
+
+## RadzenDatePicker
+
+A date (and optional time) picker that renders a text input with a calendar popup. Supports `DateTime`, `DateTime?`, `DateTimeOffset`, `DateTimeOffset?`, `DateOnly`, and `DateOnly?` as the bound type.
+
+```razor
+<RadzenDatePicker @bind-Value="@birthDate"
+                  TValue="DateTime?"
+                  Placeholder="Select date" />
+
+@code {
+    DateTime? birthDate;
+}
+```
+
+### Date with time
+
+Enable time selection alongside the calendar by setting `ShowTime="true"`. Use `HourFormat` to switch between 12-hour and 24-hour display.
+
+```razor
+<RadzenDatePicker @bind-Value="@appointment"
+                  TValue="DateTime"
+                  ShowTime="true"
+                  HourFormat="12"
+                  HoursStep="1"
+                  MinutesStep="15"
+                  DateFormat="MM/dd/yyyy HH:mm" />
+```
+
+### Time-only mode
+
+Set `TimeOnly="true"` (or use `TValue="TimeOnly"`) to show only the time picker without the calendar.
+
+```razor
+<RadzenDatePicker @bind-Value="@openingTime"
+                  TValue="TimeOnly"
+                  ShowTime="true" />
+```
+
+### Date range constraints
+
+```razor
+<RadzenDatePicker @bind-Value="@checkIn"
+                  TValue="DateTime?"
+                  Min="@DateTime.Today"
+                  Max="@DateTime.Today.AddMonths(6)"
+                  Placeholder="Check-in date" />
+```
+
+### Multiple date selection
+
+When `Multiple="true"`, the component allows selecting multiple individual dates. The bound value is a comma-separated list of date strings; handle the `Change` event to collect the selected dates.
+
+```razor
+<RadzenDatePicker TValue="DateTime"
+                  Multiple="true"
+                  Change="@OnDatesChanged" />
+
+@code {
+    void OnDatesChanged(object value)
+    {
+        // value contains the most recently toggled date
+    }
+}
+```
+
+### Inline calendar
+
+Set `ShowButton="false"` to remove the toggle button and display the calendar inline (always visible), without a text input.
+
+```razor
+<RadzenDatePicker @bind-Value="@selectedDate"
+                  TValue="DateTime?"
+                  ShowButton="false"
+                  Inline="true" />
+```
+
+### Disabled and special dates
+
+Use `DateAttributes` to highlight or disable specific calendar dates:
+
+```razor
+<RadzenDatePicker @bind-Value="@date"
+                  TValue="DateTime?"
+                  DateAttributes="@GetDateAttributes" />
+
+@code {
+    void GetDateAttributes(DateAttributesEventArgs args)
+    {
+        // Disable weekends
+        if (args.Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+        {
+            args.Disabled = true;
+        }
+
+        // Highlight holidays
+        if (holidays.Contains(args.Date))
+        {
+            args.Attributes.Add("class", "holiday");
+        }
+    }
+
+    HashSet<DateTime> holidays = [new DateTime(2026, 1, 1)];
+    DateTime? date;
+}
+```
+
+### Key parameters
+
+<ParamField path="TValue" type="type" required>
+  The date/time type to bind. Examples: `DateTime`, `DateTime?`, `DateOnly`, `DateTimeOffset?`.
+</ParamField>
+
+<ParamField path="DateFormat" type="string">
+  Display format string for the text input (e.g., `"MM/dd/yyyy"`, `"yyyy-MM-dd HH:mm"`). Follows standard .NET date format patterns.
+</ParamField>
+
+<ParamField path="ShowTime" type="boolean" default="false">
+  Add a time picker section below the calendar.
+</ParamField>
+
+<ParamField path="TimeOnly" type="boolean" default="false">
+  Show only the time picker. Automatically set to `true` when `TValue` is `TimeOnly` or `TimeOnly?`.
+</ParamField>
+
+<ParamField path="HourFormat" type="string" default="24">
+  Time display format: `"12"` for AM/PM or `"24"` for 24-hour.
+</ParamField>
+
+<ParamField path="HoursStep" type="string">
+  Step size for the hours spinner (e.g., `"1"`, `"2"`).
+</ParamField>
+
+<ParamField path="MinutesStep" type="string">
+  Step size for the minutes spinner.
+</ParamField>
+
+<ParamField path="SecondsStep" type="string">
+  Step size for the seconds spinner. Set to show seconds in the time picker.
+</ParamField>
+
+<ParamField path="Min" type="DateTime">
+  Earliest selectable date. Dates before this are grayed out and unselectable.
+</ParamField>
+
+<ParamField path="Max" type="DateTime">
+  Latest selectable date.
+</ParamField>
+
+<ParamField path="Multiple" type="boolean" default="false">
+  Allow selecting multiple dates from the calendar.
+</ParamField>
+
+<ParamField path="ShowCalendarWeek" type="boolean" default="false">
+  Display ISO 8601 week numbers in the calendar.
+</ParamField>
+
+<ParamField path="Inline" type="boolean" default="false">
+  Always show the calendar (no popup button).
+</ParamField>
+
+<ParamField path="ShowButton" type="boolean" default="true">
+  Whether to display the calendar toggle button next to the text input.
+</ParamField>
+
+<ParamField path="Immediate" type="boolean" default="false">
+  Update the bound value as the user types a valid date instead of waiting for blur.
+</ParamField>
+
+<ParamField path="YearRange" type="string" default="1950:2050">
+  Colon-delimited year range available in the year dropdown (e.g., `"2000:2030"`).
+</ParamField>
+
+---
+
+## RadzenTimeSpanPicker
+
+A picker for `TimeSpan` (or `TimeSpan?`) values — durations rather than clock times. Renders a text input with a popup containing hour, minute, and second spinners.
+
+```razor
+<RadzenTimeSpanPicker @bind-Value="@duration"
+                      TValue="TimeSpan"
+                      Change="@(args => Console.WriteLine($"Duration: {args}"))" />
+
+@code {
+    TimeSpan duration = TimeSpan.FromHours(1);
+}
+```
+
+### Constraints and format
+
+```razor
+<RadzenTimeSpanPicker @bind-Value="@breakDuration"
+                      TValue="TimeSpan?"
+                      Min="TimeSpan.Zero"
+                      Max="TimeSpan.FromHours(4)"
+                      TimeSpanFormat="hh\:mm"
+                      AllowClear="true" />
+```
+
+### Key parameters
+
+<ParamField path="TValue" type="type" required>
+  `TimeSpan` or `TimeSpan?`.
+</ParamField>
+
+<ParamField path="Min" type="TimeSpan" default="TimeSpan.MinValue">
+  Minimum allowed duration.
+</ParamField>
+
+<ParamField path="Max" type="TimeSpan" default="TimeSpan.MaxValue">
+  Maximum allowed duration.
+</ParamField>
+
+<ParamField path="TimeSpanFormat" type="string">
+  Custom format string for displaying the value in the text input. Follows .NET `TimeSpan` format patterns (e.g., `"hh\\:mm\\:ss"`).
+</ParamField>
+
+<ParamField path="AllowClear" type="boolean" default="false">
+  Show a clear button that resets the value to `null` (requires `TValue="TimeSpan?"`).
+</ParamField>
+
+<ParamField path="AllowInput" type="boolean" default="true">
+  Allow typing directly into the text field. Set to `false` to force popup-only selection.
+</ParamField>
+
+<ParamField path="ReadOnly" type="boolean" default="false">
+  Display the value without allowing changes.
+</ParamField>
+
+---
+
+## RadzenColorPicker
+
+A color selection component with a visual HSV picker, hue and alpha sliders, RGB numeric inputs, a hex input, and optional preset swatches. The bound `Value` is a CSS color string (e.g., `"rgb(255, 0, 0)"` or `"#FF0000"`).
+
+```razor
+<RadzenColorPicker @bind-Value="@accentColor" />
+
+@code {
+    string accentColor = "#3B82F6";
+}
+```
+
+### With preset swatches
+
+Place `RadzenColorPickerItem` children inside the component to provide quick-select swatches:
+
+```razor
+<RadzenColorPicker @bind-Value="@themeColor">
+    <RadzenColorPickerItem Value="#EF4444" />
+    <RadzenColorPickerItem Value="#F97316" />
+    <RadzenColorPickerItem Value="#EAB308" />
+    <RadzenColorPickerItem Value="#22C55E" />
+    <RadzenColorPickerItem Value="#3B82F6" />
+    <RadzenColorPickerItem Value="#8B5CF6" />
+</RadzenColorPicker>
+```
+
+### Controlling visible sections
+
+```razor
+<RadzenColorPicker @bind-Value="@color"
+                   ShowHSV="true"
+                   ShowRGBA="true"
+                   ShowColors="true"
+                   ShowButton="false" />
+```
+
+### Key parameters
+
+<ParamField path="ShowHSV" type="boolean" default="true">
+  Show the hue/saturation/value gradient picker and slider.
+</ParamField>
+
+<ParamField path="ShowRGBA" type="boolean" default="true">
+  Show the R, G, B, and alpha numeric inputs.
+</ParamField>
+
+<ParamField path="ShowColors" type="boolean" default="true">
+  Show the hex input field and preset swatches.
+</ParamField>
+
+<ParamField path="ShowButton" type="boolean" default="false">
+  When `true`, changes are only committed when the user clicks the OK button. When `false`, the bound value updates immediately as the user moves sliders.
+</ParamField>
+
+<ParamField path="Icon" type="string">
+  Material icon name to display on the trigger button (replaces the default color swatch preview).
+</ParamField>
+
+<Note>
+  The `Value` property stores and emits a CSS `rgb()`/`rgba()` string internally, not a hex string. To work with hex values, compare using `RGB.Parse()` or convert with `ToHex()` from the Radzen color utilities. When reading `Value` from a bound property that stores hex, Radzen will parse and re-serialize it automatically.
+</Note>

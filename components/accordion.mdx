@@ -1,0 +1,298 @@
+---
+title: "Accordion"
+description: "Collapsible content sections with RadzenAccordion and RadzenAccordionItem. Supports single and multiple expand modes, events, dynamic items, and client-side rendering."
+keywords: ["RadzenAccordion", "RadzenAccordionItem", "accordion", "collapsible", "expand", "collapse", "blazor accordion"]
+---
+
+## Overview
+
+`RadzenAccordion` organises content into vertically stacked panels that users can expand and collapse. By default only one panel can be open at a time; set `Multiple="true"` to allow several panels to be open simultaneously. All `RadzenAccordionItem` components are placed inside the `<Items>` render fragment.
+
+### Basic accordion (single expand)
+
+```razor
+<RadzenAccordion>
+    <Items>
+        <RadzenAccordionItem Text="Personal Information" Icon="person">
+            <RadzenStack Gap="0.75rem">
+                <RadzenFormField Text="Name">
+                    <RadzenTextBox @bind-Value="@name" />
+                </RadzenFormField>
+                <RadzenFormField Text="Email">
+                    <RadzenTextBox @bind-Value="@email" />
+                </RadzenFormField>
+            </RadzenStack>
+        </RadzenAccordionItem>
+        <RadzenAccordionItem Text="Address" Icon="location_on">
+            <RadzenFormField Text="Street">
+                <RadzenTextBox @bind-Value="@street" />
+            </RadzenFormField>
+        </RadzenAccordionItem>
+        <RadzenAccordionItem Text="Payment" Icon="payment">
+            Payment form fields
+        </RadzenAccordionItem>
+    </Items>
+</RadzenAccordion>
+
+@code {
+    string name = "", email = "", street = "";
+}
+```
+
+---
+
+## Multiple expand mode
+
+Set `Multiple="true"` to allow any number of panels to be open at the same time. Collapsing one panel does not affect others.
+
+```razor
+<RadzenAccordion Multiple="true">
+    <Items>
+        <RadzenAccordionItem Text="FAQ: Shipping" Selected="true">
+            Standard shipping takes 3–5 business days. Express shipping is available at checkout.
+        </RadzenAccordionItem>
+        <RadzenAccordionItem Text="FAQ: Returns" Selected="true">
+            Items can be returned within 30 days of purchase in original condition.
+        </RadzenAccordionItem>
+        <RadzenAccordionItem Text="FAQ: Warranty">
+            All products carry a 12-month manufacturer warranty.
+        </RadzenAccordionItem>
+    </Items>
+</RadzenAccordion>
+```
+
+<Note>
+`Selected="true"` on a `RadzenAccordionItem` opens that item on initial render. In single-expand mode, the last item with `Selected="true"` wins.
+</Note>
+
+---
+
+## Expand and Collapse events
+
+`Expand` and `Collapse` receive the zero-based index of the item that changed state.
+
+```razor
+<RadzenAccordion Expand="@OnExpand" Collapse="@OnCollapse">
+    <Items>
+        <RadzenAccordionItem Text="Section 1">Content 1</RadzenAccordionItem>
+        <RadzenAccordionItem Text="Section 2">Content 2</RadzenAccordionItem>
+        <RadzenAccordionItem Text="Section 3">Content 3</RadzenAccordionItem>
+    </Items>
+</RadzenAccordion>
+
+<RadzenText>Last event: @lastEvent</RadzenText>
+
+@code {
+    string lastEvent = "none";
+
+    void OnExpand(int index) => lastEvent = $"Expanded item {index}";
+    void OnCollapse(int index) => lastEvent = $"Collapsed item {index}";
+}
+```
+
+---
+
+## Programmatic control
+
+Use `@bind-SelectedIndex` to read or set the currently expanded item from code. In single-expand mode this is the index of the open item; in multiple-expand mode it reflects the last item that changed.
+
+```razor
+<RadzenButton Text="Open Section 2" Click="@(() => selectedIndex = 1)" />
+
+<RadzenAccordion @bind-SelectedIndex="@selectedIndex">
+    <Items>
+        <RadzenAccordionItem Text="Section 1">Content 1</RadzenAccordionItem>
+        <RadzenAccordionItem Text="Section 2">Content 2</RadzenAccordionItem>
+        <RadzenAccordionItem Text="Section 3">Content 3</RadzenAccordionItem>
+    </Items>
+</RadzenAccordion>
+
+@code {
+    int selectedIndex = 0;
+}
+```
+
+You can also call `ExpandAll()` and `CollapseAll()` on the component reference:
+
+```razor
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+    <RadzenButton Text="Expand all" Click="@(() => accordion.ExpandAll())" />
+    <RadzenButton Text="Collapse all" Click="@(() => accordion.CollapseAll())" />
+</RadzenStack>
+
+<RadzenAccordion @ref="accordion" Multiple="true">
+    <Items>
+        <RadzenAccordionItem Text="Section 1">Content 1</RadzenAccordionItem>
+        <RadzenAccordionItem Text="Section 2">Content 2</RadzenAccordionItem>
+    </Items>
+</RadzenAccordion>
+
+@code {
+    RadzenAccordion accordion = default!;
+}
+```
+
+---
+
+## Dynamic items
+
+Use `@bind-Selected` on each item to bind its open state to your model:
+
+```razor
+<RadzenAccordion Multiple="true">
+    <Items>
+        @foreach (var section in sections)
+        {
+            <RadzenAccordionItem Text="@section.Title"
+                                 @bind-Selected="@section.IsExpanded">
+                @section.Content
+            </RadzenAccordionItem>
+        }
+    </Items>
+</RadzenAccordion>
+
+@code {
+    class Section
+    {
+        public string Title { get; set; } = "";
+        public string Content { get; set; } = "";
+        public bool IsExpanded { get; set; }
+    }
+
+    List<Section> sections = new()
+    {
+        new() { Title = "Introduction", Content = "Getting started guide.", IsExpanded = true },
+        new() { Title = "Configuration", Content = "Configuration options.", IsExpanded = false },
+        new() { Title = "Advanced", Content = "Advanced topics.", IsExpanded = false },
+    };
+}
+```
+
+---
+
+## Disabled items
+
+Set `Disabled="true"` on a `RadzenAccordionItem` to prevent it from being expanded or collapsed. Disabled items are still visible but their headers are inert.
+
+```razor
+<RadzenAccordion>
+    <Items>
+        <RadzenAccordionItem Text="Available section">
+            This section can be toggled normally.
+        </RadzenAccordionItem>
+        <RadzenAccordionItem Text="Locked section" Icon="lock" Disabled="true">
+            This section cannot be expanded.
+        </RadzenAccordionItem>
+    </Items>
+</RadzenAccordion>
+```
+
+---
+
+## Client render mode
+
+Set `RenderMode="AccordionRenderMode.Client"` to render all items upfront and handle expand/collapse with JavaScript. This eliminates server round-trips during interaction and is well suited for content-heavy accordions where the initial render cost is acceptable.
+
+```razor
+<RadzenAccordion RenderMode="AccordionRenderMode.Client">
+    <Items>
+        <RadzenAccordionItem Text="Panel 1">Content 1</RadzenAccordionItem>
+        <RadzenAccordionItem Text="Panel 2">Content 2</RadzenAccordionItem>
+    </Items>
+</RadzenAccordion>
+```
+
+---
+
+## Custom item header
+
+Use the `Template` render fragment on `RadzenAccordionItem` to replace the default header:
+
+```razor
+<RadzenAccordion>
+    <Items>
+        <RadzenAccordionItem>
+            <Template>
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                    <RadzenBadge Text="New" BadgeStyle="BadgeStyle.Success" />
+                    <span>Feature announcement</span>
+                </RadzenStack>
+            </Template>
+            <ChildContent>
+                Details about the new feature.
+            </ChildContent>
+        </RadzenAccordionItem>
+    </Items>
+</RadzenAccordion>
+```
+
+---
+
+## Keyboard navigation
+
+| Key | Action |
+|-----|--------|
+| `Tab` | Move focus to the accordion |
+| `Down Arrow` | Focus the next accordion item |
+| `Up Arrow` | Focus the previous accordion item |
+| `Space` or `Enter` | Toggle the focused item (expand or collapse) |
+
+---
+
+## RadzenAccordion parameters
+
+<ParamField path="Multiple" type="bool" default="false">
+  When `true`, multiple items can be expanded simultaneously. When `false`, expanding one item collapses all others.
+</ParamField>
+
+<ParamField path="RenderMode" type="AccordionRenderMode" default="AccordionRenderMode.Server">
+  `Server` renders only expanded item content; `Client` renders all items and toggles visibility with JavaScript.
+</ParamField>
+
+<ParamField path="SelectedIndex" type="int" default="0">
+  Zero-based index of the expanded item. Use `@bind-SelectedIndex` for two-way binding.
+</ParamField>
+
+<ParamField path="Expand" type="EventCallback<int>">
+  Raised when an item is expanded. Receives the index of the expanded item.
+</ParamField>
+
+<ParamField path="Collapse" type="EventCallback<int>">
+  Raised when an item is collapsed. Receives the index of the collapsed item.
+</ParamField>
+
+<ParamField path="Items" type="RenderFragment">
+  Required. The render fragment containing `RadzenAccordionItem` components.
+</ParamField>
+
+---
+
+## RadzenAccordionItem parameters
+
+<ParamField path="Text" type="string">
+  Label displayed in the item header.
+</ParamField>
+
+<ParamField path="Icon" type="string">
+  Material Symbols icon name shown in the header, for example `"person"` or `"payment"`.
+</ParamField>
+
+<ParamField path="IconColor" type="string">
+  CSS color value for the header icon.
+</ParamField>
+
+<ParamField path="Selected" type="bool" default="false">
+  Whether this item is expanded. Use `@bind-Selected` for two-way binding to a model property.
+</ParamField>
+
+<ParamField path="Disabled" type="bool" default="false">
+  When `true`, the item cannot be expanded or collapsed.
+</ParamField>
+
+<ParamField path="Visible" type="bool" default="true">
+  When `false`, the item is hidden entirely.
+</ParamField>
+
+<ParamField path="Template" type="RenderFragment">
+  Custom render fragment for the item header. Replaces the default Text/Icon header.
+</ParamField>

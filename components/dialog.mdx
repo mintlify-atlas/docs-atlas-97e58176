@@ -1,0 +1,246 @@
+---
+title: "Dialog"
+description: "Use RadzenDialog with DialogService to open modal dialogs, inline content, confirmations, alerts, and side panels in your Blazor application."
+---
+
+`RadzenDialog` is a host component that renders modal dialogs managed through `DialogService`. You open dialogs programmatically — by loading a Blazor component, rendering inline content, or calling built-in alert and confirm helpers.
+
+## Setup
+
+`DialogService` is registered automatically when you call `AddRadzenComponents()`. Place `<RadzenComponents />` once in your main layout so the dialog host is available on every page.
+
+```razor MainLayout.razor
+@inherits LayoutComponentBase
+
+<RadzenComponents />
+
+<article>
+    @Body
+</article>
+```
+
+Inject `DialogService` into any component that needs to open dialogs.
+
+```razor
+@inject DialogService DialogService
+```
+
+## Opening a component in a dialog
+
+Pass a Blazor component type as the generic argument to `OpenAsync<T>`. Component parameters are supplied as a dictionary.
+
+```razor
+@inject DialogService DialogService
+
+<RadzenButton Text="Open" Click="@OpenOrderDialog" />
+
+@code {
+    async Task OpenOrderDialog()
+    {
+        var result = await DialogService.OpenAsync<OrderDetail>(
+            "Order detail",
+            new Dictionary<string, object?> { { "OrderId", 10248 } },
+            new DialogOptions { Width = "700px", Height = "530px" }
+        );
+    }
+}
+```
+
+Inside `OrderDetail`, close the dialog and return a result by injecting `DialogService` and calling `Close`:
+
+```razor OrderDetail.razor
+@inject DialogService DialogService
+
+<RadzenButton Text="Confirm" Click="@(() => DialogService.Close(true))" />
+<RadzenButton Text="Cancel"  Click="@(() => DialogService.Close(false))" ButtonStyle="ButtonStyle.Light" />
+```
+
+The `Task<dynamic?>` returned by `OpenAsync` resolves to the value passed to `Close()`.
+
+## Opening inline content
+
+Use the `RenderFragment<DialogService>` overload to define dialog content directly in the calling component without creating a separate file.
+
+```razor
+@inject DialogService DialogService
+
+<RadzenButton Text="Confirm order" Click="@ShowInlineDialog" />
+
+@code {
+    int orderID = 10248;
+
+    async Task ShowInlineDialog()
+    {
+        var result = await DialogService.OpenAsync("Confirm", ds =>
+        @<RadzenStack Gap="1.5rem">
+            <p>Confirm order <b>@orderID</b>?</p>
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+                <RadzenButton Text="Ok"     Click="() => ds.Close(true)"  Style="width: 80px;" />
+                <RadzenButton Text="Cancel" Click="() => ds.Close(false)" ButtonStyle="ButtonStyle.Light" />
+                <RadzenButton Text="Refresh" Click="(() => { orderID = 10249; ds.Refresh(); })" ButtonStyle="ButtonStyle.Light" />
+            </RadzenStack>
+        </RadzenStack>);
+    }
+}
+```
+
+Call `ds.Refresh()` to re-render the dialog content after a state change inside the render fragment.
+
+## Alert dialog
+
+`DialogService.Alert()` shows a simple message with an OK button.
+
+```razor
+@inject DialogService DialogService
+
+<RadzenButton Text="Alert" Click="@ShowAlert" />
+
+@code {
+    Task ShowAlert() =>
+        DialogService.Alert(
+            "Record saved successfully.",
+            "Success",
+            new AlertOptions { OkButtonText = "Got it" }
+        );
+}
+```
+
+Pass a `RenderFragment` as the first argument to include rich markup in the message body.
+
+## Confirm dialog
+
+`DialogService.Confirm()` returns `true` when the user clicks OK, `false` for Cancel, and `null` if the dialog is dismissed.
+
+```razor
+@inject DialogService DialogService
+
+<RadzenButton Text="Delete" Click="@ConfirmDelete" />
+
+@code {
+    async Task ConfirmDelete()
+    {
+        var confirmed = await DialogService.Confirm(
+            "Are you sure you want to delete this record?",
+            "Delete record",
+            new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Cancel" }
+        );
+
+        if (confirmed == true)
+        {
+            // perform delete
+        }
+    }
+}
+```
+
+## Side dialog
+
+`OpenSideAsync<T>` slides a panel in from the edge of the screen. Use `SideDialogOptions` to configure the position and behavior.
+
+```razor
+@inject DialogService DialogService
+
+<RadzenButton Text="Open side panel" Click="@OpenSide" />
+
+@code {
+    async Task OpenSide()
+    {
+        await DialogService.OpenSideAsync<SidePanelContent>(
+            "Details",
+            options: new SideDialogOptions
+            {
+                Position              = DialogPosition.Right,
+                ShowMask              = true,
+                CloseDialogOnOverlayClick = true,
+                Resizable             = true,
+                MinWidth              = 350,
+                MinHeight             = 250
+            }
+        );
+    }
+}
+```
+
+`DialogPosition` values: `Right` (default), `Left`, `Top`, `Bottom`.
+
+## Closing a dialog with a result
+
+From within a dialog component, inject `DialogService` and call `Close()` with any serializable value. The awaiting `OpenAsync` call resolves to that value.
+
+```csharp
+DialogService.Close("confirmed");   // string result
+DialogService.Close(selectedItem);  // object result
+DialogService.Close();              // null result
+```
+
+## DialogOptions reference
+
+<ParamField path="Width" type="string">
+  CSS width of the dialog panel, e.g. `"700px"` or `"50vw"`. Defaults to the theme default.
+</ParamField>
+
+<ParamField path="Height" type="string">
+  CSS height of the dialog panel.
+</ParamField>
+
+<ParamField path="Style" type="string">
+  Inline CSS applied to the dialog container.
+</ParamField>
+
+<ParamField path="CssClass" type="string">
+  Custom CSS class added to the dialog box element.
+</ParamField>
+
+<ParamField path="ShowTitle" type="boolean" default="true">
+  Whether to render the title bar.
+</ParamField>
+
+<ParamField path="ShowClose" type="boolean" default="true">
+  Whether to show the close (X) button in the title bar.
+</ParamField>
+
+<ParamField path="CloseDialogOnOverlayClick" type="boolean" default="false">
+  Close the dialog when the user clicks the backdrop overlay.
+</ParamField>
+
+<ParamField path="Resizable" type="boolean" default="false">
+  Allow the user to resize the dialog by dragging its edges.
+</ParamField>
+
+<ParamField path="Draggable" type="boolean" default="false">
+  Allow the user to drag the dialog to a different position.
+</ParamField>
+
+<ParamField path="CanClose" type="Func<Task<bool>>">
+  Async callback invoked when the user tries to close the dialog via the X button, overlay, or ESC key. Return `false` to prevent closing. Programmatic `Close()` calls always succeed regardless of this callback.
+</ParamField>
+
+## SideDialogOptions reference
+
+<ParamField path="Position" type="DialogPosition" default="Right">
+  Edge of the viewport the panel slides in from: `Right`, `Left`, `Top`, or `Bottom`.
+</ParamField>
+
+<ParamField path="ShowMask" type="boolean" default="true">
+  Whether to render a backdrop overlay behind the side panel.
+</ParamField>
+
+<ParamField path="CloseDialogOnOverlayClick" type="boolean" default="false">
+  Close the side panel when the user clicks the backdrop.
+</ParamField>
+
+<ParamField path="Resizable" type="boolean" default="false">
+  Show a drag handle that lets the user resize the panel width (or height for Top/Bottom).
+</ParamField>
+
+<ParamField path="MinWidth" type="double" default="300">
+  Minimum width in pixels enforced during resizing.
+</ParamField>
+
+<ParamField path="MinHeight" type="double" default="200">
+  Minimum height in pixels enforced during resizing.
+</ParamField>
+
+<Note>
+  Dialogs are automatically closed when the user navigates to a different page.
+</Note>

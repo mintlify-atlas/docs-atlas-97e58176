@@ -1,0 +1,232 @@
+---
+title: "Notification Service"
+description: "Display toast-style notifications with configurable severity, duration, position, and custom content using NotificationService."
+keywords: ["notification", "toast", "NotificationService", "alert", "blazor"]
+---
+
+`NotificationService` shows transient, toast-style notifications anchored to a corner of the screen. Each notification has a severity level, optional summary and detail text, and auto-dismisses after a configurable duration.
+
+## Setup
+
+<Steps>
+  <Step title="Register the service">
+    Call `AddRadzenComponents()` in your `Program.cs`. This registers `NotificationService` (and the other Radzen services) as scoped dependencies.
+
+    ```csharp
+    builder.Services.AddRadzenComponents();
+    ```
+
+    To register the service individually:
+
+    ```csharp
+    builder.Services.AddScoped<NotificationService>();
+    ```
+  </Step>
+  <Step title="Add RadzenNotification to your layout">
+    Place `<RadzenNotification />` once in your main layout file (e.g., `MainLayout.razor`). Notifications are rendered inside this component.
+
+    ```razor
+    <RadzenNotification />
+    ```
+  </Step>
+  <Step title="Inject the service">
+    Inject `NotificationService` into any component where you need to show a notification.
+
+    ```razor
+    @inject NotificationService NotificationService
+    ```
+  </Step>
+</Steps>
+
+## Showing a notification
+
+Call `Notify()` with a `NotificationMessage` to display a notification.
+
+```razor
+@inject NotificationService NotificationService
+
+<RadzenButton Text="Save" Click="@Save" />
+
+@code {
+    void Save()
+    {
+        // ... save logic ...
+
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Success,
+            Summary = "Saved",
+            Detail = "Your changes have been saved successfully.",
+            Duration = 4000
+        });
+    }
+}
+```
+
+### Shorthand overload
+
+You can pass severity, summary, detail, and duration directly without constructing a `NotificationMessage`:
+
+```csharp
+NotificationService.Notify(
+    NotificationSeverity.Error,
+    "Upload failed",
+    "The file exceeds the maximum allowed size.",
+    duration: 5000
+);
+```
+
+## NotificationSeverity
+
+The `Severity` property controls the visual style (icon and background color) of the notification.
+
+| Value | Description |
+|---|---|
+| `NotificationSeverity.Error` | Red styling. Use for errors and failures. |
+| `NotificationSeverity.Warning` | Orange/yellow styling. Use for warnings. |
+| `NotificationSeverity.Info` | Blue styling. Use for informational messages. Default. |
+| `NotificationSeverity.Success` | Green styling. Use to confirm a successful operation. |
+
+```csharp
+NotificationService.Notify(new NotificationMessage
+{
+    Severity = NotificationSeverity.Warning,
+    Summary = "Low disk space",
+    Detail = "Less than 500 MB remaining.",
+    Duration = 6000
+});
+```
+
+## NotificationMessage properties
+
+<ParamField path="Severity" type="NotificationSeverity" default="NotificationSeverity.Info">
+  Controls the visual style. See `NotificationSeverity` above.
+</ParamField>
+
+<ParamField path="Summary" type="string">
+  Short heading text shown in bold at the top of the notification.
+</ParamField>
+
+<ParamField path="Detail" type="string">
+  Longer body text shown below the summary.
+</ParamField>
+
+<ParamField path="Duration" type="double?" default="3000">
+  How long the notification stays visible, in milliseconds. Set to `null` or a negative value to keep it open until dismissed manually.
+</ParamField>
+
+<ParamField path="Style" type="string">
+  Inline CSS applied to the notification element. Use this to override the default position.
+</ParamField>
+
+<ParamField path="Click" type="Action<NotificationMessage>">
+  Callback invoked when the user clicks the notification body.
+</ParamField>
+
+<ParamField path="CloseOnClick" type="bool" default="false">
+  When `true`, clicking anywhere on the notification dismisses it.
+</ParamField>
+
+<ParamField path="Close" type="Action<NotificationMessage>">
+  Callback invoked when the notification is dismissed (either by timeout or user action).
+</ParamField>
+
+<ParamField path="ShowProgress" type="bool" default="false">
+  When `true`, a progress bar indicates the remaining display time.
+</ParamField>
+
+<ParamField path="Payload" type="object?">
+  Arbitrary data attached to the notification. Useful for passing context to the `Click` or `Close` handler.
+</ParamField>
+
+<ParamField path="SummaryContent" type="RenderFragment<NotificationService>">
+  Custom Blazor content rendered in place of the `Summary` string.
+</ParamField>
+
+<ParamField path="DetailContent" type="RenderFragment<NotificationService>">
+  Custom Blazor content rendered in place of the `Detail` string.
+</ParamField>
+
+## Custom click handler
+
+```razor
+@inject NotificationService NotificationService
+
+<RadzenButton Text="Notify with action" Click="@ShowClickable" />
+
+@code {
+    void ShowClickable()
+    {
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Info,
+            Summary = "New message",
+            Detail = "Click to open the inbox.",
+            Duration = 8000,
+            CloseOnClick = true,
+            Click = _ => NavigateToInbox()
+        });
+    }
+
+    void NavigateToInbox()
+    {
+        // navigation logic
+    }
+}
+```
+
+## Custom notification content
+
+Use `SummaryContent` and `DetailContent` to render arbitrary Blazor markup inside a notification.
+
+```razor
+@inject NotificationService NotificationService
+
+<RadzenButton Text="Rich notification" Click="@ShowRich" />
+
+@code {
+    void ShowRich()
+    {
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Success,
+            Duration = 5000,
+            SummaryContent = ns => @<b>Order #10248 confirmed</b>,
+            DetailContent = ns => @<span>Track your order at <a href="/orders/10248">orders</a>.</span>
+        });
+    }
+}
+```
+
+## Duration progress bar
+
+Set `ShowProgress = true` to display a shrinking progress bar that reflects the remaining display time.
+
+```csharp
+NotificationService.Notify(new NotificationMessage
+{
+    Severity = NotificationSeverity.Info,
+    Summary = "Processing",
+    Detail = "This will close in 5 seconds.",
+    Duration = 5000,
+    ShowProgress = true
+});
+```
+
+## Persistent notifications
+
+Set `Duration` to `null` to keep a notification visible until the user explicitly closes it.
+
+```csharp
+NotificationService.Notify(new NotificationMessage
+{
+    Severity = NotificationSeverity.Error,
+    Summary = "Connection lost",
+    Detail = "Check your network and try again.",
+    Duration = null
+});
+```
+
+<Note>
+  The service deduplicates notifications — if you call `Notify()` with a message that is structurally identical to one already visible, the duplicate is not added.
+</Note>

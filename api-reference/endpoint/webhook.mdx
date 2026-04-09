@@ -1,4 +1,26 @@
 ---
-title: 'New Plant'
-openapi: 'WEBHOOK /plant/webhook'
+title: "AddRadzenQueryStringThemeService"
+description: "Persist the active theme as a URL query string parameter."
 ---
+
+## AddRadzenQueryStringThemeService
+
+Encode the active theme, WCAG setting, and RTL direction as query string parameters:
+
+```csharp
+builder.Services.AddRadzenComponents();
+builder.Services.AddRadzenQueryStringThemeService(options =>
+{
+    options.ThemeParameter = "theme";
+    options.WcagParameter = "wcag";
+    options.RightToLeftParameter = "rtl";
+});
+```
+
+When the theme changes, the URL updates automatically. For example:
+
+```
+https://your-app.example.com/page?theme=standard&wcag=true
+```
+
+See [Theming](/theming) for full details.

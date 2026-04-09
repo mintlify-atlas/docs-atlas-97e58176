@@ -1,0 +1,176 @@
+---
+title: "DataList"
+description: "A paged data list component for displaying collections with fully custom item templates. Ideal for card grids, image galleries, and any non-tabular data display."
+---
+
+`RadzenDataList<TItem>` renders a collection using a fully custom `Template`. Unlike `RadzenDataGrid`, it provides no built-in column structure — you control every aspect of how items look. It supports paging, item wrapping, virtualization, and server-side data loading.
+
+## Basic usage
+
+```razor
+<RadzenDataList Data="@products" TItem="Product"
+                AllowPaging="true"
+                PageSize="12"
+                WrapItems="true">
+    <Template Context="product">
+        <RadzenCard Style="width: 200px; margin: 0.5rem;">
+            <RadzenText TextStyle="TextStyle.H6">@product.Name</RadzenText>
+            <RadzenText>@product.Price.ToString("C")</RadzenText>
+        </RadzenCard>
+    </Template>
+</RadzenDataList>
+
+@code {
+    IEnumerable<Product> products = GetProducts();
+}
+```
+
+## Item template
+
+The `Template` parameter is a `RenderFragment<TItem>`. The current item is exposed as `@context` (or whatever name you supply to `Context`).
+
+```razor
+<RadzenDataList Data="@employees" TItem="Employee">
+    <Template Context="emp">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+            <RadzenImage Path="@emp.Photo" Style="width:48px;height:48px;border-radius:50%;" />
+            <RadzenStack Gap="0">
+                <RadzenText TextStyle="TextStyle.Subtitle2">@emp.FirstName @emp.LastName</RadzenText>
+                <RadzenText TextStyle="TextStyle.Body2">@emp.Title</RadzenText>
+            </RadzenStack>
+        </RadzenStack>
+    </Template>
+</RadzenDataList>
+```
+
+## Paging
+
+<ParamField path="AllowPaging" type="bool" default="false">
+  Enable the built-in pager below the list.
+</ParamField>
+
+<ParamField path="PageSize" type="int" default="10">
+  Number of items per page.
+</ParamField>
+
+<ParamField path="PagerHorizontalAlign" type="HorizontalAlign" default="Right">
+  Alignment of the pager controls.
+</ParamField>
+
+## Item wrapping
+
+<ParamField path="WrapItems" type="bool" default="false">
+  When `true`, items flow horizontally and wrap to new rows based on the container width. When `false`, items stack vertically.
+</ParamField>
+
+Use `WrapItems="true"` together with a fixed item width to produce card-grid layouts.
+
+```razor
+<RadzenDataList Data="@products" TItem="Product"
+                WrapItems="true"
+                AllowPaging="true" PageSize="16">
+    <Template Context="p">
+        <RadzenCard Style="width:180px">
+            <b>@p.Name</b>
+        </RadzenCard>
+    </Template>
+</RadzenDataList>
+```
+
+## Empty state
+
+<ParamField path="ShowEmptyMessage" type="bool" default="false">
+  Show a message or template when the data source is empty.
+</ParamField>
+
+<ParamField path="EmptyText" type="string" default='"No records to display."'>
+  Text shown when the list is empty and `ShowEmptyMessage` is `true`.
+</ParamField>
+
+<ParamField path="EmptyTemplate" type="RenderFragment">
+  Custom render fragment for the empty state. Takes precedence over `EmptyText`.
+</ParamField>
+
+```razor
+<RadzenDataList Data="@items" TItem="Item"
+                ShowEmptyMessage="true"
+                EmptyText="No items match your search.">
+    <Template Context="item">
+        <div>@item.Name</div>
+    </Template>
+</RadzenDataList>
+```
+
+## Server-side data (LoadData)
+
+The `LoadData` event fires whenever the page changes. Populate `Data` and set `Count` from your handler.
+
+<ParamField path="LoadData" type="EventCallback<LoadDataArgs>">
+  Raised on page navigation. Use `args.Skip` and `args.Top` to fetch the correct page from your API.
+</ParamField>
+
+<ParamField path="Count" type="int">
+  Total record count used by the pager.
+</ParamField>
+
+<ParamField path="IsLoading" type="bool" default="false">
+  Show a loading indicator while fetching data.
+</ParamField>
+
+```razor
+<RadzenDataList Data="@items" TItem="Item"
+                LoadData="@LoadData"
+                Count="@totalCount"
+                IsLoading="@isLoading"
+                AllowPaging="true"
+                PageSize="10">
+    <Template Context="item">
+        <RadzenCard>@item.Name</RadzenCard>
+    </Template>
+</RadzenDataList>
+
+@code {
+    IEnumerable<Item> items;
+    int totalCount;
+    bool isLoading;
+
+    async Task LoadData(LoadDataArgs args)
+    {
+        isLoading = true;
+
+        var result = await itemService.GetPageAsync(args.Skip ?? 0, args.Top ?? 10);
+        items = result.Items;
+        totalCount = result.Total;
+
+        isLoading = false;
+    }
+}
+```
+
+## Virtualization
+
+<ParamField path="AllowVirtualization" type="bool" default="false">
+  Render only visible items using Blazor's `Virtualize` component.
+</ParamField>
+
+<Note>
+Virtualization and paging are mutually exclusive. Enable `AllowVirtualization` only when `AllowPaging` is `false`.
+</Note>
+
+## Key parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `Data` | `IEnumerable<TItem>` | — | Data source. |
+| `TItem` | generic | — | Item type. |
+| `Template` | `RenderFragment<TItem>` | — | Required. Item render template. |
+| `AllowPaging` | `bool` | `false` | Enable paging. |
+| `PageSize` | `int` | `10` | Items per page. |
+| `WrapItems` | `bool` | `false` | Wrap items horizontally. |
+| `AllowVirtualization` | `bool` | `false` | Virtual scroll rendering. |
+| `ShowEmptyMessage` | `bool` | `false` | Show empty state. |
+| `EmptyText` | `string` | `"No records to display."` | Empty state text. |
+| `EmptyTemplate` | `RenderFragment` | — | Custom empty state. |
+| `LoadData` | `EventCallback<LoadDataArgs>` | — | Server-side data handler. |
+| `Count` | `int` | `0` | Total records for server-side paging. |
+| `IsLoading` | `bool` | `false` | Show loading overlay. |

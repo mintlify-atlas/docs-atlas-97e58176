@@ -1,4 +1,24 @@
 ---
-title: 'Create Plant'
-openapi: 'POST /plants'
+title: "AddAIChatService"
+description: "Register the AI chat service with configuration options."
 ---
+
+## AddAIChatService
+
+Register `IAIChatService` as a scoped service with your AI provider configuration:
+
+```csharp
+builder.Services.AddHttpClient();
+
+builder.Services.AddAIChatService(options =>
+{
+    options.Endpoint = "https://api.openai.com/v1/chat/completions";
+    options.ApiKey = builder.Configuration["OpenAI:ApiKey"]!;
+    options.Model = "gpt-4o-mini";
+    options.SystemPrompt = "You are a helpful assistant.";
+    options.MaxTokens = 2048;
+    options.Temperature = 0.7;
+});
+```
+
+See [AI Integration](/guides/ai-integration) for the full guide.

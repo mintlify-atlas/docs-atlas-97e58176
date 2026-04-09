@@ -1,0 +1,270 @@
+---
+title: "Splitter"
+description: "Resizable split layouts with RadzenSplitter and RadzenSplitterPane. Supports horizontal and vertical orientation, min/max constraints, collapsible panes, and resize events."
+keywords: ["RadzenSplitter", "RadzenSplitterPane", "splitter", "resizable", "split pane", "blazor splitter"]
+---
+
+## Overview
+
+`RadzenSplitter` divides space between two or more resizable panes separated by draggable dividers. Users drag the divider bar to redistribute space between adjacent panes. Each pane is defined by a `RadzenSplitterPane` component placed directly inside the splitter.
+
+<Note>
+`RadzenSplitter` requires an explicit height (or is inside a container with a defined height) to render correctly. Without a bounded height, vertical orientation panes may collapse to zero.
+</Note>
+
+---
+
+## Horizontal splitter
+
+The default orientation is `Horizontal`, which arranges panes side by side. Pane sizes can be specified as percentages (`"30%"`) or pixel values (`"200px"`). A pane with no `Size` set fills the remaining space.
+
+```razor
+<RadzenSplitter Style="height: 400px; border: 1px solid var(--rz-border-color);">
+    <RadzenSplitterPane Size="25%" Min="150px">
+        <div style="padding: 1rem;">
+            <RadzenText TextStyle="TextStyle.H6">File Explorer</RadzenText>
+            <RadzenText>Directory tree goes here</RadzenText>
+        </div>
+    </RadzenSplitterPane>
+    <RadzenSplitterPane>
+        <div style="padding: 1rem;">
+            <RadzenText TextStyle="TextStyle.H6">Editor</RadzenText>
+            <RadzenText>Main content area — fills remaining space</RadzenText>
+        </div>
+    </RadzenSplitterPane>
+    <RadzenSplitterPane Size="25%" Min="100px">
+        <div style="padding: 1rem;">
+            <RadzenText TextStyle="TextStyle.H6">Output</RadzenText>
+            <RadzenText>Console or logs</RadzenText>
+        </div>
+    </RadzenSplitterPane>
+</RadzenSplitter>
+```
+
+---
+
+## Vertical splitter
+
+Set `Orientation="Orientation.Vertical"` to stack panes top to bottom with a horizontal draggable divider.
+
+```razor
+<RadzenSplitter Orientation="Orientation.Vertical" Style="height: 600px;">
+    <RadzenSplitterPane Size="60%" Min="150px" Max="80%">
+        <div style="padding: 1rem;">
+            <RadzenText TextStyle="TextStyle.H6">Data grid</RadzenText>
+            <RadzenText>Resizable top pane</RadzenText>
+        </div>
+    </RadzenSplitterPane>
+    <RadzenSplitterPane>
+        <div style="padding: 1rem;">
+            <RadzenText TextStyle="TextStyle.H6">Detail panel</RadzenText>
+            <RadzenText>Fills remaining height</RadzenText>
+        </div>
+    </RadzenSplitterPane>
+</RadzenSplitter>
+```
+
+---
+
+## Size constraints
+
+Use `Min` and `Max` on `RadzenSplitterPane` to restrict how small or large a pane can be dragged. Both accept CSS length values (`"px"` or `"%"`).
+
+```razor
+<RadzenSplitter Style="height: 400px;">
+    <RadzenSplitterPane Size="300px" Min="200px" Max="500px">
+        <div style="padding: 1rem;">
+            Sidebar — constrained between 200px and 500px
+        </div>
+    </RadzenSplitterPane>
+    <RadzenSplitterPane>
+        <div style="padding: 1rem;">
+            Content — fills remaining space
+        </div>
+    </RadzenSplitterPane>
+</RadzenSplitter>
+```
+
+---
+
+## Collapsible panes
+
+Set `Collapsible="true"` on a `RadzenSplitterPane` to add a collapse/expand button on its divider bar. A collapsed pane shrinks to zero width (horizontal) or zero height (vertical) and can be re-expanded by clicking the button again. Double-clicking the divider bar also toggles the collapsed state.
+
+```razor
+<RadzenSplitter Style="height: 400px;">
+    <RadzenSplitterPane Size="250px" Min="150px" Collapsible="true">
+        <div style="padding: 1rem;">
+            <RadzenText TextStyle="TextStyle.H6">Navigation</RadzenText>
+            <RadzenText>This pane can be collapsed</RadzenText>
+        </div>
+    </RadzenSplitterPane>
+    <RadzenSplitterPane>
+        <div style="padding: 1rem;">
+            <RadzenText TextStyle="TextStyle.H6">Main content</RadzenText>
+        </div>
+    </RadzenSplitterPane>
+</RadzenSplitter>
+```
+
+You can also set `Collapsed="true"` to start a pane in the collapsed state:
+
+```razor
+<RadzenSplitterPane Size="250px" Collapsible="true" Collapsed="true">
+    Initially collapsed sidebar
+</RadzenSplitterPane>
+```
+
+---
+
+## Resize and Collapse events
+
+### Resize event
+
+`Resize` fires after the user finishes dragging a divider. The event args expose the pane's index, the pane reference, and the new size as a percentage. Set `args.Cancel = true` to reject the resize and revert to the previous size.
+
+```razor
+<RadzenSplitter Resize="@OnResize" Style="height: 400px;">
+    <RadzenSplitterPane Size="40%">Left pane</RadzenSplitterPane>
+    <RadzenSplitterPane>Right pane</RadzenSplitterPane>
+</RadzenSplitter>
+
+@code {
+    void OnResize(RadzenSplitterResizeEventArgs args)
+    {
+        Console.WriteLine($"Pane {args.PaneIndex} resized to {args.NewSize:F1}%");
+
+        // Optionally cancel the resize
+        if (args.NewSize < 10)
+        {
+            args.Cancel = true;
+        }
+    }
+}
+```
+
+### Collapse and Expand events
+
+`Collapse` fires when a pane is collapsed; `Expand` fires when it is expanded. Both receive `RadzenSplitterEventArgs` with the pane index and pane reference. Set `args.Cancel = true` to prevent the state change.
+
+```razor
+<RadzenSplitter Collapse="@OnCollapse" Expand="@OnExpand" Style="height: 400px;">
+    <RadzenSplitterPane Size="30%" Collapsible="true">
+        <div style="padding: 1rem;">Collapsible pane</div>
+    </RadzenSplitterPane>
+    <RadzenSplitterPane>
+        <div style="padding: 1rem;">Main content</div>
+    </RadzenSplitterPane>
+</RadzenSplitter>
+
+@code {
+    void OnCollapse(RadzenSplitterEventArgs args)
+    {
+        Console.WriteLine($"Pane {args.PaneIndex} collapsed");
+    }
+
+    void OnExpand(RadzenSplitterEventArgs args)
+    {
+        Console.WriteLine($"Pane {args.PaneIndex} expanded");
+    }
+}
+```
+
+---
+
+## Nested splitters
+
+Combine horizontal and vertical splitters to create complex workspace layouts:
+
+```razor
+<RadzenSplitter Style="height: 600px;">
+    <RadzenSplitterPane Size="220px" Min="140px" Collapsible="true">
+        <div style="padding: 1rem;">
+            <RadzenText TextStyle="TextStyle.H6">Sidebar</RadzenText>
+        </div>
+    </RadzenSplitterPane>
+    <RadzenSplitterPane>
+        <RadzenSplitter Orientation="Orientation.Vertical">
+            <RadzenSplitterPane>
+                <div style="padding: 1rem;">
+                    <RadzenText TextStyle="TextStyle.H6">Editor</RadzenText>
+                </div>
+            </RadzenSplitterPane>
+            <RadzenSplitterPane Size="180px" Min="80px" Collapsible="true">
+                <div style="padding: 1rem;">
+                    <RadzenText TextStyle="TextStyle.H6">Console</RadzenText>
+                </div>
+            </RadzenSplitterPane>
+        </RadzenSplitter>
+    </RadzenSplitterPane>
+</RadzenSplitter>
+```
+
+---
+
+## Keyboard navigation
+
+The divider bar can be focused and resized with the keyboard:
+
+| Key | Action |
+|-----|--------|
+| `Left Arrow` / `Up Arrow` | Decrease pane size by 1px |
+| `Right Arrow` / `Down Arrow` | Increase pane size by 1px |
+| `Space` or `Enter` on collapse button | Collapse the pane |
+| `Space` or `Enter` on expand button | Expand the pane |
+
+---
+
+## RadzenSplitter parameters
+
+<ParamField path="Orientation" type="Orientation" default="Orientation.Horizontal">
+  Layout direction of the splitter. `Horizontal` places panes side by side; `Vertical` stacks them top to bottom.
+</ParamField>
+
+<ParamField path="Resize" type="EventCallback<RadzenSplitterResizeEventArgs>">
+  Raised after a pane is resized. Provides the pane index, pane object, and new size. Set `Cancel = true` on the args to reject the resize.
+</ParamField>
+
+<ParamField path="Collapse" type="EventCallback<RadzenSplitterEventArgs>">
+  Raised when a pane is collapsed. Set `Cancel = true` to prevent collapse.
+</ParamField>
+
+<ParamField path="Expand" type="EventCallback<RadzenSplitterEventArgs>">
+  Raised when a pane is expanded. Set `Cancel = true` to prevent expansion.
+</ParamField>
+
+<ParamField path="ChangeStateOnResize" type="bool" default="true">
+  When `true`, the component calls `StateHasChanged` during an active resize for live layout updates. Set to `false` for better performance if you don't need real-time re-render during dragging.
+</ParamField>
+
+---
+
+## RadzenSplitterPane parameters
+
+<ParamField path="Size" type="string">
+  Initial size of the pane. Accepts CSS length values such as `"30%"` or `"200px"`. Panes without a `Size` distribute the remaining space equally.
+</ParamField>
+
+<ParamField path="Min" type="string">
+  Minimum size the pane can be dragged to, for example `"100px"` or `"10%"`.
+</ParamField>
+
+<ParamField path="Max" type="string">
+  Maximum size the pane can be dragged to, for example `"500px"` or `"80%"`.
+</ParamField>
+
+<ParamField path="Collapsible" type="bool" default="true">
+  When `true`, a collapse/expand button appears on the adjacent divider bar.
+</ParamField>
+
+<ParamField path="Collapsed" type="bool" default="false">
+  Initial collapsed state of the pane.
+</ParamField>
+
+<ParamField path="Resizable" type="bool" default="true">
+  When `false`, the pane's divider bar is not draggable.
+</ParamField>
+
+<ParamField path="BarVisible" type="bool" default="true">
+  When `false`, the divider bar adjacent to this pane is hidden.
+</ParamField>

@@ -1,0 +1,329 @@
+---
+title: "Tabs"
+description: "Organise content into switchable panels with RadzenTabs and RadzenTabsItem. Supports multiple positions, server and client render modes, programmatic selection, and drag-to-reorder."
+keywords: ["RadzenTabs", "RadzenTabsItem", "tabs", "tabview", "tab position", "render mode", "blazor tabs"]
+---
+
+## Overview
+
+`RadzenTabs` is the container; `RadzenTabsItem` defines each tab. Tabs register themselves with the parent via a `[CascadingParameter]` — place all `RadzenTabsItem` components inside the `<Tabs>` render fragment.
+
+### Basic tabs
+
+```razor
+<RadzenTabs>
+    <Tabs>
+        <RadzenTabsItem Text="Overview">
+            <RadzenText>Overview content goes here.</RadzenText>
+        </RadzenTabsItem>
+        <RadzenTabsItem Text="Details">
+            <RadzenText>Detailed information.</RadzenText>
+        </RadzenTabsItem>
+        <RadzenTabsItem Text="History">
+            <RadzenText>Historical records.</RadzenText>
+        </RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+```
+
+---
+
+## Tab positions
+
+Use the `TabPosition` property to move the tab headers relative to the content panel.
+
+<Tabs>
+  <Tab title="Top (default)">
+    ```razor
+    <RadzenTabs TabPosition="TabPosition.Top">
+        <Tabs>
+            <RadzenTabsItem Text="Tab 1">Content 1</RadzenTabsItem>
+            <RadzenTabsItem Text="Tab 2">Content 2</RadzenTabsItem>
+        </Tabs>
+    </RadzenTabs>
+    ```
+  </Tab>
+  <Tab title="Bottom">
+    ```razor
+    <RadzenTabs TabPosition="TabPosition.Bottom">
+        <Tabs>
+            <RadzenTabsItem Text="Tab 1">Content 1</RadzenTabsItem>
+            <RadzenTabsItem Text="Tab 2">Content 2</RadzenTabsItem>
+        </Tabs>
+    </RadzenTabs>
+    ```
+  </Tab>
+  <Tab title="Left">
+    ```razor
+    <RadzenTabs TabPosition="TabPosition.Left">
+        <Tabs>
+            <RadzenTabsItem Text="Tab 1">Content 1</RadzenTabsItem>
+            <RadzenTabsItem Text="Tab 2">Content 2</RadzenTabsItem>
+        </Tabs>
+    </RadzenTabs>
+    ```
+  </Tab>
+  <Tab title="Right">
+    ```razor
+    <RadzenTabs TabPosition="TabPosition.Right">
+        <Tabs>
+            <RadzenTabsItem Text="Tab 1">Content 1</RadzenTabsItem>
+            <RadzenTabsItem Text="Tab 2">Content 2</RadzenTabsItem>
+        </Tabs>
+    </RadzenTabs>
+    ```
+  </Tab>
+</Tabs>
+
+`TabPosition` options: `Top`, `Bottom`, `Left`, `Right`, `TopRight`, `BottomRight`.
+
+---
+
+## Render modes
+
+`RadzenTabs` supports two rendering strategies:
+
+### Server mode (default)
+
+Only the selected tab's content is rendered by the server. Switching tabs triggers a server round-trip. This is the most memory-efficient option when tabs contain heavy components.
+
+```razor
+<RadzenTabs RenderMode="TabRenderMode.Server">
+    <Tabs>
+        <RadzenTabsItem Text="Users">
+            <UserGrid />  @* Rendered only when this tab is active *@
+        </RadzenTabsItem>
+        <RadzenTabsItem Text="Reports">
+            <ReportChart />
+        </RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+```
+
+### Client mode
+
+All tab content is rendered on first load. Tab switching is handled entirely by JavaScript with no server round-trip, resulting in instant visual transitions.
+
+```razor
+<RadzenTabs RenderMode="TabRenderMode.Client">
+    <Tabs>
+        <RadzenTabsItem Text="Summary">Summary panel</RadzenTabsItem>
+        <RadzenTabsItem Text="Details">Details panel</RadzenTabsItem>
+        <RadzenTabsItem Text="Notes">Notes panel</RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+```
+
+<Note>
+In Client mode all tab content exists in the DOM simultaneously. Use Server mode to avoid rendering components that should only initialise when their tab is visible.
+</Note>
+
+---
+
+## Tab icons and disabled tabs
+
+```razor
+<RadzenTabs>
+    <Tabs>
+        <RadzenTabsItem Text="Home" Icon="home">
+            Home content
+        </RadzenTabsItem>
+        <RadzenTabsItem Text="Settings" Icon="settings">
+            Settings content
+        </RadzenTabsItem>
+        <RadzenTabsItem Text="Admin" Icon="admin_panel_settings" Disabled="true">
+            This tab cannot be selected
+        </RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+```
+
+---
+
+## Programmatic tab selection
+
+Bind `SelectedIndex` to control which tab is active from code:
+
+```razor
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+    <RadzenButton Text="Go to Details" Click="@(() => selectedTab = 1)" />
+    <RadzenButton Text="Go to Notes" Click="@(() => selectedTab = 2)" />
+</RadzenStack>
+
+<RadzenTabs @bind-SelectedIndex="@selectedTab">
+    <Tabs>
+        <RadzenTabsItem Text="Overview">Overview content</RadzenTabsItem>
+        <RadzenTabsItem Text="Details">Details content</RadzenTabsItem>
+        <RadzenTabsItem Text="Notes">Notes content</RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+
+@code {
+    int selectedTab = 0;
+}
+```
+
+Alternatively, set `Selected="true"` on a specific `RadzenTabsItem` to make it the default active tab:
+
+```razor
+<RadzenTabs>
+    <Tabs>
+        <RadzenTabsItem Text="Overview">Overview</RadzenTabsItem>
+        <RadzenTabsItem Text="Details" Selected="true">Details (default)</RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+```
+
+---
+
+## Handling tab changes
+
+The `Change` event fires after the user selects a different tab. It receives the zero-based index of the newly selected tab.
+
+```razor
+<RadzenTabs Change="@OnTabChange">
+    <Tabs>
+        <RadzenTabsItem Text="Tab 1">Content 1</RadzenTabsItem>
+        <RadzenTabsItem Text="Tab 2">Content 2</RadzenTabsItem>
+        <RadzenTabsItem Text="Tab 3">Content 3</RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+
+<RadzenText>Last selected: @lastSelectedTab</RadzenText>
+
+@code {
+    string lastSelectedTab = "Tab 1";
+
+    void OnTabChange(int index)
+    {
+        lastSelectedTab = $"Tab {index + 1}";
+    }
+}
+```
+
+---
+
+## Custom tab header with Template
+
+Use `Template` on `RadzenTabsItem` for a fully custom tab header:
+
+```razor
+<RadzenTabs>
+    <Tabs>
+        <RadzenTabsItem>
+            <Template Context="tab">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.25rem">
+                    <RadzenBadge Text="3" BadgeStyle="BadgeStyle.Danger" />
+                    <span>Inbox</span>
+                </RadzenStack>
+            </Template>
+            <ChildContent>
+                Inbox messages here
+            </ChildContent>
+        </RadzenTabsItem>
+        <RadzenTabsItem Text="Sent">
+            Sent messages here
+        </RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+```
+
+---
+
+## Reordering tabs
+
+Set `AllowReorder="true"` to enable drag-and-drop reordering. Handle the `Reorder` event to persist the new order.
+
+```razor
+<RadzenTabs AllowReorder="true" Reorder="@OnReorder">
+    <Tabs>
+        <RadzenTabsItem Text="Alpha">Alpha content</RadzenTabsItem>
+        <RadzenTabsItem Text="Beta">Beta content</RadzenTabsItem>
+        <RadzenTabsItem Text="Gamma">Gamma content</RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+
+@code {
+    void OnReorder(TabsReorderEventArgs args)
+    {
+        Console.WriteLine($"Tab moved from index {args.OldIndex} to {args.NewIndex}");
+    }
+}
+```
+
+---
+
+## Keyboard navigation
+
+| Key | Action |
+|-----|--------|
+| `Tab` | Move focus to the tabs component |
+| `Right Arrow` | Focus the next tab |
+| `Left Arrow` | Focus the previous tab |
+| `Home` | Focus the first tab |
+| `End` | Focus the last tab |
+| `Space` or `Enter` | Select the focused tab |
+
+---
+
+## RadzenTabs parameters
+
+<ParamField path="RenderMode" type="TabRenderMode" default="TabRenderMode.Server">
+  `Server` renders only the active tab content; `Client` renders all tabs and toggles visibility with JavaScript.
+</ParamField>
+
+<ParamField path="TabPosition" type="TabPosition" default="TabPosition.Top">
+  Position of tab headers relative to content. Options: `Top`, `Bottom`, `Left`, `Right`, `TopRight`, `BottomRight`.
+</ParamField>
+
+<ParamField path="SelectedIndex" type="int" default="-1">
+  Zero-based index of the active tab. Use `@bind-SelectedIndex` for two-way binding. Defaults to the first tab.
+</ParamField>
+
+<ParamField path="Change" type="EventCallback<int>">
+  Fired when the user switches tabs. Receives the index of the newly selected tab.
+</ParamField>
+
+<ParamField path="AllowReorder" type="bool" default="false">
+  When `true`, users can drag tab headers to reorder them.
+</ParamField>
+
+<ParamField path="Reorder" type="EventCallback<TabsReorderEventArgs>">
+  Fired after tabs are reordered. The event args expose `OldIndex` and `NewIndex`.
+</ParamField>
+
+<ParamField path="Tabs" type="RenderFragment">
+  Required. The render fragment containing `RadzenTabsItem` components.
+</ParamField>
+
+---
+
+## RadzenTabsItem parameters
+
+<ParamField path="Text" type="string">
+  Label shown in the tab header.
+</ParamField>
+
+<ParamField path="Icon" type="string">
+  Material Symbols icon name shown in the tab header, for example `"home"` or `"settings"`.
+</ParamField>
+
+<ParamField path="IconColor" type="string">
+  CSS color value for the tab icon.
+</ParamField>
+
+<ParamField path="Selected" type="bool" default="false">
+  When `true`, this tab is active on initial render.
+</ParamField>
+
+<ParamField path="Disabled" type="bool" default="false">
+  When `true`, the tab cannot be selected.
+</ParamField>
+
+<ParamField path="Visible" type="bool" default="true">
+  When `false`, the tab header is hidden and the tab cannot be accessed.
+</ParamField>
+
+<ParamField path="Template" type="RenderFragment<RadzenTabsItem>">
+  Custom render fragment for the tab header. Receives the `RadzenTabsItem` as context.
+</ParamField>

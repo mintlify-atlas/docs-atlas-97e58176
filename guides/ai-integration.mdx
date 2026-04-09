@@ -1,0 +1,414 @@
+---
+title: "AI Integration"
+description: "Add a streaming AI chat interface to your Blazor app using RadzenAIChat, IAIChatService, and AIChatServiceOptions."
+---
+
+Radzen provides a first-class AI chat integration through the `RadzenAIChat` component and its companion service layer. The component renders a full chat UI with streaming responses, conversation memory, and session management. The service layer is provider-agnostic and works with any OpenAI-compatible API endpoint.
+
+## Architecture overview
+
+```
+RadzenAIChat (component)
+    └─ IAIChatService (injected)
+         └─ AIChatService (implementation)
+              ├─ AIChatServiceOptions (configuration)
+              └─ ConversationSession (per-session memory)
+                   └─ ChatMessage[] (message history)
+```
+
+`RadzenAIChat` handles the UI. `AIChatService` handles HTTP streaming to any OpenAI-compatible endpoint and maintains conversation history in `ConversationSession` objects keyed by session ID.
+
+## Setup
+
+<Steps>
+  <Step title="Register the service">
+    Open `Program.cs` and call `AddAIChatService` with your provider's configuration:
+
+    ```csharp
+    builder.Services.AddHttpClient();
+
+    builder.Services.AddAIChatService(options =>
+    {
+        options.Endpoint = "https://api.openai.com/v1/chat/completions";
+        options.ApiKey = builder.Configuration["OpenAI:ApiKey"]!;
+        options.ApiKeyHeader = "Authorization"; // sends as Bearer token
+        options.Model = "gpt-4o-mini";
+        options.SystemPrompt = "You are a helpful assistant.";
+        options.Temperature = 0.7;
+        options.MaxTokens = 2048;
+        options.MaxMessages = 50;
+    });
+    ```
+
+    `AddAIChatService` registers `IAIChatService` as a scoped service.
+
+    <Note>
+    `HttpClient` must be registered before `AddAIChatService`. Call `builder.Services.AddHttpClient()` if you do not already have it.
+    </Note>
+  </Step>
+  <Step title="Add the component to a page">
+    ```razor
+    @page "/chat"
+    @rendermode InteractiveServer
+
+    <RadzenAIChat Title="AI Assistant"
+                  Placeholder="Ask me anything..."
+                  Style="height: 600px;" />
+    ```
+  </Step>
+</Steps>
+
+## AIChatServiceOptions
+
+All options can be set once at startup and overridden per-message at runtime.
+
+<ParamField body="Endpoint" type="string" required>
+  The full URL of the chat completions endpoint. Must be OpenAI-compatible (accepts `POST` with a JSON body containing `model`, `messages`, `stream: true`).
+</ParamField>
+
+<ParamField body="ApiKey" type="string">
+  The API key sent with each request.
+</ParamField>
+
+<ParamField body="ApiKeyHeader" type="string" default="Authorization">
+  The HTTP header used to transmit the API key. When set to `"Authorization"`, the key is sent as a `Bearer` token. For Azure OpenAI, set this to `"api-key"`.
+</ParamField>
+
+<ParamField body="Model" type="string">
+  The model identifier sent in each request body (e.g. `"gpt-4o-mini"`, `"gpt-4o"`).
+</ParamField>
+
+<ParamField body="SystemPrompt" type="string" default="You are a helpful AI code assistant.">
+  The system-role message prepended to every conversation before user messages.
+</ParamField>
+
+<ParamField body="Temperature" type="double" default="0.7">
+  Sampling temperature between `0.0` (deterministic) and `2.0` (very creative).
+</ParamField>
+
+<ParamField body="MaxTokens" type="int?">
+  Maximum tokens in the completion response. When `null`, the provider uses its own default.
+</ParamField>
+
+<ParamField body="MaxMessages" type="int" default="50">
+  Maximum number of messages retained in memory per session. Oldest messages are dropped when this limit is exceeded.
+</ParamField>
+
+<ParamField body="SessionMaxAgeHours" type="int" default="24">
+  Maximum age (in hours) for inactive sessions before `CleanupOldSessions` removes them.
+</ParamField>
+
+<ParamField body="Proxy" type="string">
+  Optional proxy URL. When set, requests are sent to the proxy instead of `Endpoint`. Useful for server-side API key protection.
+</ParamField>
+
+## RadzenAIChat parameters
+
+### Display
+
+<ParamField body="Title" type="string">
+  Text shown in the chat header bar.
+</ParamField>
+
+<ParamField body="Placeholder" type="string" default="Type your message...">
+  Placeholder text shown in the input field when it is empty.
+</ParamField>
+
+<ParamField body="EmptyMessage" type="string" default="No messages yet. Start a conversation!">
+  Text shown when there are no messages in the chat.
+</ParamField>
+
+<ParamField body="UserAvatarText" type="string" default="U">
+  Label shown in the user's avatar bubble.
+</ParamField>
+
+<ParamField body="AssistantAvatarText" type="string" default="AI">
+  Label shown in the assistant's avatar bubble.
+</ParamField>
+
+<ParamField body="ShowClearButton" type="bool" default="true">
+  Whether to show the clear-chat button in the header.
+</ParamField>
+
+<ParamField body="Disabled" type="bool" default="false">
+  Disables the input and prevents sending messages.
+</ParamField>
+
+<ParamField body="ReadOnly" type="bool" default="false">
+  Makes the input read-only. Existing messages remain visible.
+</ParamField>
+
+### AI provider overrides
+
+These parameters override the values from `AIChatServiceOptions` for this component instance. Useful when hosting multiple chat interfaces on the same page with different models or personas.
+
+<ParamField body="Model" type="string">Overrides `AIChatServiceOptions.Model`.</ParamField>
+<ParamField body="SystemPrompt" type="string">Overrides `AIChatServiceOptions.SystemPrompt`.</ParamField>
+<ParamField body="Temperature" type="double?">Overrides `AIChatServiceOptions.Temperature`.</ParamField>
+<ParamField body="MaxTokens" type="int?">Overrides `AIChatServiceOptions.MaxTokens`.</ParamField>
+<ParamField body="Endpoint" type="string">Overrides `AIChatServiceOptions.Endpoint`.</ParamField>
+<ParamField body="Proxy" type="string">Overrides `AIChatServiceOptions.Proxy`.</ParamField>
+<ParamField body="ApiKey" type="string">Overrides `AIChatServiceOptions.ApiKey`.</ParamField>
+<ParamField body="ApiKeyHeader" type="string">Overrides `AIChatServiceOptions.ApiKeyHeader`.</ParamField>
+
+### Session / memory
+
+<ParamField body="SessionId" type="string?">
+  Bind a specific session ID to maintain conversation history. When `null`, the component creates a new session automatically.
+</ParamField>
+
+<ParamField body="SessionIdChanged" type="EventCallback<string>">
+  Raised when the session ID is created or changed. Use with `@bind-SessionId` to track the current session.
+</ParamField>
+
+<ParamField body="MaxMessages" type="int" default="100">
+  Maximum number of messages shown in the UI. This is separate from `AIChatServiceOptions.MaxMessages` which controls the server-side memory limit.
+</ParamField>
+
+### Events
+
+<ParamField body="MessageAdded" type="EventCallback<ChatMessage>">
+  Raised when any message (user or assistant) is added to the chat.
+</ParamField>
+
+<ParamField body="MessageSent" type="EventCallback<string>">
+  Raised when the user submits a message, before the AI response arrives.
+</ParamField>
+
+<ParamField body="ResponseReceived" type="EventCallback<string>">
+  Raised after the complete AI response has been streamed and assembled.
+</ParamField>
+
+<ParamField body="ChatCleared" type="EventCallback">
+  Raised when the chat and session history are cleared.
+</ParamField>
+
+### Templates
+
+<ParamField body="MessageTemplate" type="RenderFragment<ChatMessage>">
+  Custom render template for individual messages. Receives the `ChatMessage` as context.
+</ParamField>
+
+<ParamField body="EmptyTemplate" type="RenderFragment">
+  Custom content shown when there are no messages.
+</ParamField>
+
+## ChatMessage
+
+`ChatMessage` represents a single entry in the conversation, both in the UI and in session memory.
+
+| Property | Type | Description |
+|---|---|---|
+| `Id` | `string` | Unique identifier (auto-generated GUID). |
+| `Content` | `string` | The message text. |
+| `IsUser` | `bool` | `true` for user messages, `false` for assistant messages. |
+| `Role` | `string?` | The API role string: `"user"` or `"assistant"`. |
+| `UserId` | `string` | Set to `"user"` or `"system"` depending on origin. |
+| `Timestamp` | `DateTime` | When the message was created. |
+| `IsStreaming` | `bool` | `true` while the assistant response is still being streamed. |
+
+## ConversationSession
+
+`ConversationSession` holds the memory for a single conversation thread. `AIChatService` keeps one per session ID.
+
+| Member | Description |
+|---|---|
+| `Id` | The session identifier. |
+| `Messages` | `List<ChatMessage>` — the full message history for this session. |
+| `MaxMessages` | Maximum messages to retain (from `AIChatServiceOptions.MaxMessages`). |
+| `CreatedAt` | When the session was first created. |
+| `LastUpdated` | Updated whenever a message is added or the session is cleared. |
+| `AddMessage(role, content)` | Appends a message and evicts the oldest if `MaxMessages` is exceeded. |
+| `Clear()` | Empties the message list. |
+| `GetFormattedMessages(systemPrompt)` | Returns messages formatted for the API, with the system prompt prepended. |
+
+## IAIChatService
+
+`IAIChatService` is the interface injected into `RadzenAIChat` and available for direct use in your own components.
+
+```csharp
+public interface IAIChatService
+{
+    IAsyncEnumerable<string> GetCompletionsAsync(
+        string userInput,
+        string? sessionId = null,
+        CancellationToken cancellationToken = default,
+        string? model = null,
+        string? systemPrompt = null,
+        double? temperature = null,
+        int? maxTokens = null,
+        string? endpoint = null,
+        string? proxy = null,
+        string? apiKey = null,
+        string? apiKeyHeader = null);
+
+    ConversationSession GetOrCreateSession(string? sessionId = null);
+    void ClearSession(string sessionId);
+    IEnumerable<ConversationSession> GetActiveSessions();
+    void CleanupOldSessions(int maxAgeHours = 24);
+}
+```
+
+`GetCompletionsAsync` streams token chunks as they arrive from the provider. The full response is automatically stored in session memory when streaming completes.
+
+## Examples
+
+### Basic chat with event handling
+
+```razor
+@page "/chat"
+@rendermode InteractiveServer
+
+<RadzenAIChat @ref="chat"
+              Title="AI Assistant"
+              Placeholder="Ask me anything..."
+              Style="height: 600px;"
+              MessageSent="@OnMessageSent"
+              ResponseReceived="@OnResponseReceived"
+              ChatCleared="@OnChatCleared" />
+
+@code {
+    RadzenAIChat chat = default!;
+
+    void OnMessageSent(string message)
+    {
+        Console.WriteLine($"User sent: {message}");
+    }
+
+    void OnResponseReceived(string response)
+    {
+        Console.WriteLine($"Assistant replied with {response.Length} characters");
+    }
+
+    void OnChatCleared()
+    {
+        Console.WriteLine("Conversation cleared");
+    }
+}
+```
+
+### Conversation memory across sessions
+
+Bind `SessionId` to preserve and restore conversations. The component automatically loads the session's message history when `SessionId` changes.
+
+```razor
+@page "/chat"
+@rendermode InteractiveServer
+@inject IAIChatService ChatService
+
+<RadzenAIChat Title="AI Assistant with Memory"
+              SessionId="@currentSessionId"
+              SessionIdChanged="@(id => currentSessionId = id)"
+              ShowClearButton="true"
+              Style="height: 600px;" />
+
+<RadzenButton Text="New conversation" Click="@StartNewSession" />
+<RadzenButton Text="Clear current session" Click="@ClearSession" />
+
+@code {
+    string? currentSessionId;
+
+    void StartNewSession()
+    {
+        currentSessionId = Guid.NewGuid().ToString();
+    }
+
+    void ClearSession()
+    {
+        if (currentSessionId is not null)
+        {
+            ChatService.ClearSession(currentSessionId);
+        }
+    }
+}
+```
+
+### Runtime provider switching
+
+You can override AI parameters per-message by calling `SendMessage` with explicit arguments, or set them as component parameters to switch providers for the entire component:
+
+```razor
+<RadzenAIChat @ref="chat"
+              Title="Custom Model"
+              Style="height: 600px;" />
+
+<RadzenButton Text="Ask with GPT-4o" Click="@AskWithGpt4o" />
+<RadzenButton Text="Ask with custom endpoint" Click="@AskWithCustomEndpoint" />
+
+@code {
+    RadzenAIChat chat = default!;
+
+    async Task AskWithGpt4o()
+    {
+        await chat.SendMessage(
+            content: "Explain async/await in C#",
+            model: "gpt-4o",
+            temperature: 0.3);
+    }
+
+    async Task AskWithCustomEndpoint()
+    {
+        await chat.SendMessage(
+            content: "Summarize this page",
+            endpoint: "https://my-proxy.example.com/v1/chat/completions",
+            apiKey: "my-key",
+            apiKeyHeader: "Authorization");
+    }
+}
+```
+
+### Using IAIChatService directly
+
+If you need streaming completions without the chat UI, inject `IAIChatService` and use `GetCompletionsAsync` directly:
+
+```razor
+@inject IAIChatService ChatService
+
+@code {
+    async Task StreamCompletion()
+    {
+        var sessionId = Guid.NewGuid().ToString();
+        var output = new System.Text.StringBuilder();
+
+        await foreach (var token in ChatService.GetCompletionsAsync(
+            userInput: "Write a haiku about Blazor",
+            sessionId: sessionId))
+        {
+            output.Append(token);
+            StateHasChanged(); // update UI as tokens arrive
+        }
+
+        Console.WriteLine(output.ToString());
+    }
+}
+```
+
+## Using a proxy for API key security
+
+Exposing your API key in client-side (WebAssembly) Blazor is insecure. Use a server-side proxy and point `Proxy` at it instead of setting `Endpoint` directly on the client:
+
+```csharp
+// Program.cs (server project)
+builder.Services.AddAIChatService(options =>
+{
+    options.Proxy = "https://yourapp.com/api/ai-proxy"; // your server-side relay
+    // Do NOT set ApiKey here if routing through a proxy that adds it server-side
+});
+```
+
+Your server-side proxy route adds the real API key before forwarding the request to the AI provider.
+
+## Connecting to Azure OpenAI
+
+Azure OpenAI uses a different endpoint format and header name:
+
+```csharp
+builder.Services.AddAIChatService(options =>
+{
+    // Azure OpenAI endpoint format
+    options.Endpoint = "https://{resource}.openai.azure.com/openai/deployments/{deployment}/chat/completions?api-version=2024-02-01";
+    options.ApiKey = builder.Configuration["AzureOpenAI:ApiKey"]!;
+    options.ApiKeyHeader = "api-key"; // Azure uses api-key, not Authorization Bearer
+    options.Model = "gpt-4o"; // must match your deployment name
+});
+```

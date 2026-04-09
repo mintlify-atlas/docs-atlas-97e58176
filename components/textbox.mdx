@@ -1,0 +1,291 @@
+---
+title: "Text Inputs"
+description: "Single-line text, multi-line textarea, password, numeric, and masked input components for Radzen Blazor forms."
+keywords: ["RadzenTextBox", "RadzenTextArea", "RadzenPassword", "RadzenNumeric", "RadzenMask", "text input", "blazor form"]
+---
+
+# Text inputs
+
+Radzen Blazor provides five focused text input components: `RadzenTextBox` for single-line strings, `RadzenTextArea` for multi-line content, `RadzenPassword` for secure entry, `RadzenNumeric<TValue>` for numbers, and `RadzenMask` for pattern-enforced input. All integrate with `RadzenTemplateForm` and Blazor's `EditContext` for validation.
+
+## RadzenTextBox
+
+A single-line text input that supports two-way binding, optional whitespace trimming, and real-time or deferred updates.
+
+```razor
+<RadzenTextBox @bind-Value="@username" Placeholder="Enter username" />
+```
+
+### Two-way binding and change event
+
+Use `@bind-Value` for two-way binding. To react to each change without two-way binding, use the `Change` event alongside `Value`:
+
+```razor
+<RadzenTextBox Value="@searchTerm"
+               ValueChanged="@(v => searchTerm = v)"
+               Change="@OnSearchChanged"
+               Placeholder="Search…" />
+
+@code {
+    string searchTerm = string.Empty;
+
+    void OnSearchChanged(object value)
+    {
+        Console.WriteLine($"User typed: {value}");
+    }
+}
+```
+
+### Key parameters
+
+<ParamField path="Value" type="string">
+  The current text value. Use `@bind-Value` for two-way binding.
+</ParamField>
+
+<ParamField path="Placeholder" type="string">
+  Hint text shown when the input is empty.
+</ParamField>
+
+<ParamField path="Disabled" type="boolean" default="false">
+  Prevents user interaction while keeping the field visible.
+</ParamField>
+
+<ParamField path="ReadOnly" type="boolean" default="false">
+  Displays the value but prevents editing. Users can still select and copy the text.
+</ParamField>
+
+<ParamField path="Immediate" type="boolean" default="false">
+  When `true`, fires `ValueChanged` and `Change` on every keystroke (`oninput`). When `false`, fires on blur/change.
+</ParamField>
+
+<ParamField path="Trim" type="boolean" default="false">
+  Automatically strips leading and trailing whitespace from the value when it changes.
+</ParamField>
+
+<ParamField path="MaxLength" type="number">
+  Maximum number of characters the browser will accept. Leave unset for no limit.
+</ParamField>
+
+### Form field integration
+
+Wrap any input in `RadzenFormField` to add a floating label, helper text, and consistent styling:
+
+```razor
+<RadzenFormField Text="Username" Variant="Variant.Outlined">
+    <RadzenTextBox @bind-Value="@model.Username" Name="Username" />
+</RadzenFormField>
+```
+
+---
+
+## RadzenTextArea
+
+A resizable multi-line input suitable for comments, descriptions, and longer free-form content.
+
+```razor
+<RadzenTextArea @bind-Value="@description"
+                Rows="5"
+                Placeholder="Enter description…" />
+```
+
+### Key parameters
+
+<ParamField path="Rows" type="number" default="2">
+  Initial visible row count, setting the textarea's default height.
+</ParamField>
+
+<ParamField path="Cols" type="number" default="20">
+  Initial character-width hint. In most layouts, prefer setting width via `Style` or CSS.
+</ParamField>
+
+<ParamField path="MaxLength" type="number">
+  Hard character limit enforced by the browser.
+</ParamField>
+
+<ParamField path="ReadOnly" type="boolean" default="false">
+  Prevents editing while still displaying the value.
+</ParamField>
+
+<ParamField path="Immediate" type="boolean" default="false">
+  Fire `Change` on every keystroke rather than on blur.
+</ParamField>
+
+---
+
+## RadzenPassword
+
+A password field that masks typed characters and integrates with browser password managers via the `new-password` autocomplete hint.
+
+```razor
+<RadzenPassword @bind-Value="@password" Placeholder="Enter password" />
+```
+
+### Password confirmation example
+
+```razor
+<RadzenTemplateForm TItem="ChangePasswordModel" Data="@model" Submit="@OnSubmit">
+    <RadzenFormField Text="New password">
+        <RadzenPassword Name="Password"
+                        @bind-Value="@model.Password"
+                        Placeholder="New password" />
+    </RadzenFormField>
+    <RadzenRequiredValidator Component="Password" Text="Password is required" />
+
+    <RadzenFormField Text="Confirm password">
+        <RadzenPassword Name="Confirm"
+                        @bind-Value="@model.Confirm"
+                        Placeholder="Repeat password" />
+    </RadzenFormField>
+    <RadzenCompareValidator Component="Confirm"
+                            Value="@model.Password"
+                            Text="Passwords must match" />
+
+    <RadzenButton ButtonType="ButtonType.Submit" Text="Save" />
+</RadzenTemplateForm>
+
+@code {
+    class ChangePasswordModel
+    {
+        public string Password { get; set; } = string.Empty;
+        public string Confirm  { get; set; } = string.Empty;
+    }
+    ChangePasswordModel model = new();
+    void OnSubmit(ChangePasswordModel m) { /* save */ }
+}
+```
+
+<ParamField path="ReadOnly" type="boolean" default="false">
+  Shows the masked field without allowing edits.
+</ParamField>
+
+<ParamField path="Immediate" type="boolean" default="false">
+  Fire `Change` on each keystroke.
+</ParamField>
+
+---
+
+## RadzenNumeric&lt;TValue&gt;
+
+A numeric input with optional increment/decrement buttons, min/max clamping, step control, and culture-aware formatting. Supports `int`, `long`, `short`, `byte`, `float`, `double`, `decimal`, and their nullable variants.
+
+```razor
+<RadzenNumeric @bind-Value="@quantity"
+               TValue="int"
+               Min="1"
+               Max="100"
+               Step="1" />
+```
+
+### Formatting and optional value
+
+```razor
+@* Currency format, no up/down buttons *@
+<RadzenNumeric @bind-Value="@price"
+               TValue="decimal?"
+               Min="0"
+               Format="c"
+               ShowUpDown="false"
+               Placeholder="Enter price" />
+```
+
+### Key parameters
+
+<ParamField path="TValue" type="type" required>
+  The numeric type. Examples: `int`, `decimal`, `double`, `int?`.
+</ParamField>
+
+<ParamField path="Min" type="decimal">
+  Minimum allowed value (inclusive). The component clamps the value on input and step.
+</ParamField>
+
+<ParamField path="Max" type="decimal">
+  Maximum allowed value (inclusive).
+</ParamField>
+
+<ParamField path="Step" type="string" default="1">
+  Increment/decrement amount applied by the arrow buttons and Up/Down keys. Use `"any"` to allow any step.
+</ParamField>
+
+<ParamField path="Format" type="string">
+  Standard .NET numeric format string applied to the displayed value (e.g., `"c"` for currency, `"n2"` for two decimal places, `"p"` for percentage).
+</ParamField>
+
+<ParamField path="ShowUpDown" type="boolean" default="true">
+  Show or hide the increment/decrement arrow buttons.
+</ParamField>
+
+<ParamField path="ReadOnly" type="boolean" default="false">
+  Prevents editing and disables step buttons.
+</ParamField>
+
+<ParamField path="TextAlign" type="TextAlign" default="Left">
+  Horizontal text alignment inside the input: `Left`, `Center`, or `Right`.
+</ParamField>
+
+<Tip>
+  Use `TValue="int?"` (nullable) to allow clearing the field to an empty state. Pair with `ShowUpDown="false"` and `Placeholder` for optional numeric fields.
+</Tip>
+
+---
+
+## RadzenMask
+
+An input that enforces a fixed character pattern as users type — useful for phone numbers, dates, credit cards, and similar formatted data. Asterisks (`*`) in the `Mask` string mark editable positions; other characters are inserted automatically as literals.
+
+```razor
+<RadzenMask Mask="(***) ***-****"
+            Pattern="[^0-9]"
+            Placeholder="(000) 000-0000"
+            @bind-Value="@phoneNumber" />
+```
+
+### Common mask patterns
+
+<Tabs>
+  <Tab title="Phone number">
+    ```razor
+    <RadzenMask Mask="(***) ***-****"
+                Pattern="[^0-9]"
+                Placeholder="(000) 000-0000"
+                @bind-Value="@phone" />
+    ```
+  </Tab>
+  <Tab title="Date">
+    ```razor
+    <RadzenMask Mask="**/**/****"
+                CharacterPattern="[0-9]"
+                Placeholder="MM/DD/YYYY"
+                @bind-Value="@dateString" />
+    ```
+  </Tab>
+  <Tab title="Credit card">
+    ```razor
+    <RadzenMask Mask="**** **** **** ****"
+                Pattern="[^0-9]"
+                Placeholder="0000 0000 0000 0000"
+                @bind-Value="@cardNumber" />
+    ```
+  </Tab>
+</Tabs>
+
+### Key parameters
+
+<ParamField path="Mask" type="string">
+  The mask pattern. Use `*` for each user-input position; other characters are inserted as literals. Example: `"**-**-****"` produces a date format.
+</ParamField>
+
+<ParamField path="Pattern" type="string">
+  A regex pattern matching characters to **remove** from input. Use `"[^0-9]"` to allow only digits.
+</ParamField>
+
+<ParamField path="CharacterPattern" type="string">
+  A regex pattern matching characters to **keep** in input. An alternative to `Pattern`; takes precedence when both are set. Use `"[0-9]"` to accept only digits.
+</ParamField>
+
+<ParamField path="Placeholder" type="string">
+  Hint text shown when the field is empty. Typically shows the expected format (e.g., `"(000) 000-0000"`).
+</ParamField>
+
+<Note>
+  `Pattern` removes invalid characters from the raw input, while `CharacterPattern` specifies which characters are valid. Use one or the other depending on which is easier to express for your format.
+</Note>

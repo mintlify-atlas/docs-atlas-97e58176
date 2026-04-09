@@ -1,33 +1,47 @@
 ---
-title: 'Introduction'
-description: 'Example section for showcasing API endpoints'
+title: "NuGet package"
+description: "Radzen Blazor Components is distributed as the Radzen.Blazor NuGet package."
 ---
 
-<Note>
-  If you're not looking to build API reference documentation, you can delete
-  this section by removing the api-reference folder.
-</Note>
+## Package details
 
-## Welcome
+| Property | Value |
+|---|---|
+| Package ID | `Radzen.Blazor` |
+| License | MIT |
+| NuGet | [nuget.org/packages/Radzen.Blazor](https://www.nuget.org/packages/Radzen.Blazor) |
+| Source | [github.com/radzenhq/radzen-blazor](https://github.com/radzenhq/radzen-blazor) |
 
-There are two ways to build API documentation: [OpenAPI](https://mintlify.com/docs/api-playground/openapi/setup) and [MDX components](https://mintlify.com/docs/api-playground/mdx/configuration). For the starter kit, we are using the following OpenAPI specification.
+## Install
 
-<Card
-  title="Plant Store Endpoints"
-  icon="leaf"
-  href="https://github.com/mintlify/starter/blob/main/api-reference/openapi.json"
->
-  View the OpenAPI specification file
-</Card>
-
-## Authentication
-
-All API endpoints are authenticated using Bearer tokens and picked up from the specification file.
-
-```json
-"security": [
-  {
-    "bearerAuth": []
-  }
-]
+```bash
+dotnet add package Radzen.Blazor
 ```
+
+Or add to your `.csproj`:
+
+```xml
+<PackageReference Include="Radzen.Blazor" Version="*" />
+```
+
+## Namespaces
+
+All Radzen types are in the `Radzen` and `Radzen.Blazor` namespaces. Add these to `_Imports.razor`:
+
+```razor
+@using Radzen
+@using Radzen.Blazor
+```
+
+## Assembly
+
+The package ships a single assembly: `Radzen.Blazor.dll`. It targets .NET 6, .NET 7, .NET 8, .NET 9, and .NET 10.
+
+## Static assets
+
+The package includes CSS theme files and a JavaScript file registered under the `_content/Radzen.Blazor/` path:
+
+- `_content/Radzen.Blazor/css/material-base.css` — Material theme (and other theme CSS files)
+- `_content/Radzen.Blazor/Radzen.Blazor.js` — Required JavaScript interop file
+
+See the [Installation guide](/installation) for the full setup instructions.

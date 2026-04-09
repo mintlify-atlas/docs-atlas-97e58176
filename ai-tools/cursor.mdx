@@ -1,39 +1,25 @@
 ---
-title: "Cursor setup"
-description: "Configure Cursor for your documentation workflow"
-icon: "arrow-pointer"
+title: "Visual Studio support"
+description: "Using Radzen Blazor Components in Visual Studio."
 ---
 
-Set up Cursor to help you write and maintain your Mintlify documentation.
+## Visual Studio
 
-## Prerequisites
+Radzen Blazor Components work with any editor that supports Blazor development. Visual Studio 2022 or later provides IntelliSense for component parameters.
 
-- Cursor editor installed
+### NuGet package manager
 
-## Setup
+Install via **Tools → NuGet Package Manager → Manage NuGet Packages for Solution** and search for `Radzen.Blazor`.
 
-<Steps>
-<Step title="Open your docs directory in Cursor">
-  Open the root of your documentation repository where `docs.json` is located.
-</Step>
+### Radzen Blazor for Visual Studio (Pro)
 
-<Step title="Install the Mintlify skill">
-  In the integrated terminal, run:
+[Radzen Blazor Pro](https://www.radzen.com/pricing) subscribers get **Radzen Blazor for Visual Studio** — Blazor tooling integrated directly into Visual Studio:
 
-  ```bash
-  npx skills add https://mintlify.com/docs
-  ```
+- Drag-and-drop component canvas
+- Property inspector for all component parameters
+- Live preview of theme changes
+- CRUD wizards for database scaffolding
 
-  This gives Cursor Mintlify's component reference, writing standards,
-  and workflow guidance.
-</Step>
-
-<Step title="Customize project instructions">
-  Edit `AGENTS.md` in your project root to add project-specific terminology,
-  style preferences, and content boundaries.
-</Step>
-
-<Step title="Start writing with Cursor">
-  Open a file and use Cursor's AI features to draft and edit documentation.
-</Step>
-</Steps>
+<Card title="Learn about Radzen Blazor Pro" icon="star" href="https://www.radzen.com/pricing">
+  Includes Visual Studio integration, Radzen Blazor Studio, and premium themes.
+</Card>

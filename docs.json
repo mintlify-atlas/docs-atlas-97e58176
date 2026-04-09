@@ -1,122 +1,124 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Radzen Blazor Components",
+  "theme": "willow",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#fc544d",
+    "light": "#fca4a4",
+    "dark": "#040404"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/33754822-05b5-4d11-bfd0-563bafecb965.png",
+  "logo": {
+    "light": "https://media.brand.dev/ff3a76e6-c304-4b91-9bcb-a71518375a8f.svg",
+    "dark": "https://media.brand.dev/ff3a76e6-c304-4b91-9bcb-a71518375a8f.svg"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/radzenhq/radzen-blazor"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/radzenhq/radzen-blazor"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "installation",
+              "theming"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Services",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "services/dialog",
+              "services/notification",
+              "services/tooltip",
+              "services/context-menu"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Data & Filtering",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "guides/data-binding",
+              "guides/odata",
+              "guides/filtering-sorting"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Advanced",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "guides/render-modes",
+              "guides/accessibility",
+              "guides/ai-integration"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Components",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Data Display",
             "pages": [
-              "api-reference/introduction"
+              "components/datagrid",
+              "components/datalist",
+              "components/scheduler",
+              "components/tree",
+              "components/chart",
+              "components/gauge"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Form Inputs",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "components/textbox",
+              "components/dropdown",
+              "components/datepicker",
+              "components/fileupload",
+              "components/htmleditor",
+              "components/form-validators"
+            ]
+          },
+          {
+            "group": "Layout",
+            "pages": [
+              "components/layout",
+              "components/card",
+              "components/tabs",
+              "components/accordion",
+              "components/splitter"
+            ]
+          },
+          {
+            "group": "Navigation",
+            "pages": [
+              "components/menu",
+              "components/breadcrumb",
+              "components/steps",
+              "components/pager"
+            ]
+          },
+          {
+            "group": "Feedback",
+            "pages": [
+              "components/dialog",
+              "components/notification",
+              "components/alert",
+              "components/tooltip",
+              "components/progressbar"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

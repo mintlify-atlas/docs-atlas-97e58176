@@ -1,0 +1,249 @@
+---
+title: "Steps"
+description: "Guide users through sequential multi-step processes with numbered navigation, validation, and transition animations."
+keywords: ["steps", "wizard", "stepper", "multi-step form", "RadzenSteps", "RadzenStepsItem", "blazor"]
+---
+
+`RadzenSteps` renders a wizard-style progress indicator with numbered steps. It is well-suited for checkout flows, onboarding wizards, and multi-page forms. Steps are defined with `RadzenStepsItem` inside the `Steps` render fragment.
+
+## Basic usage
+
+Bind `SelectedIndex` two-ways with `@bind-SelectedIndex` to track or control the active step. The built-in **Previous** and **Next** buttons handle navigation automatically.
+
+```razor
+<RadzenSteps @bind-SelectedIndex="@currentStep">
+    <Steps>
+        <RadzenStepsItem Text="Account">
+            <RadzenTextBox @bind-Value="@email" Placeholder="Email" />
+            <RadzenPassword @bind-Value="@password" Placeholder="Password" />
+        </RadzenStepsItem>
+        <RadzenStepsItem Text="Address">
+            <RadzenTextBox @bind-Value="@street" Placeholder="Street" />
+            <RadzenTextBox @bind-Value="@city"   Placeholder="City" />
+        </RadzenStepsItem>
+        <RadzenStepsItem Text="Review">
+            <p>Email: @email</p>
+            <p>Address: @street, @city</p>
+        </RadzenStepsItem>
+    </Steps>
+</RadzenSteps>
+
+@code {
+    int currentStep = 0;
+    string email = "", password = "", street = "", city = "";
+}
+```
+
+## Responding to step changes
+
+Use the `Change` event to run logic whenever the user moves to a different step. The event argument is the new zero-based step index.
+
+```razor
+<RadzenSteps Change="@OnStepChange">
+    <Steps>
+        <RadzenStepsItem Text="Step 1">...</RadzenStepsItem>
+        <RadzenStepsItem Text="Step 2">...</RadzenStepsItem>
+    </Steps>
+</RadzenSteps>
+
+@code {
+    void OnStepChange(int index)
+    {
+        Console.WriteLine($"Moved to step {index}");
+    }
+}
+```
+
+## Preventing step changes with CanChange
+
+The `CanChange` event fires before any step transition. Call `args.PreventDefault()` to block the transition — for example, when required fields are empty.
+
+```razor
+<RadzenSteps CanChange="@OnCanChange">
+    <Steps>
+        <RadzenStepsItem Text="Details">
+            <RadzenTextBox @bind-Value="@name" Placeholder="Name (required)" />
+        </RadzenStepsItem>
+        <RadzenStepsItem Text="Confirm">...</RadzenStepsItem>
+    </Steps>
+</RadzenSteps>
+
+@code {
+    string name = "";
+
+    void OnCanChange(StepsCanChangeEventArgs args)
+    {
+        // Block advancing past step 0 when the name is empty
+        if (args.SelectedIndex == 0 && args.NewIndex > args.SelectedIndex && string.IsNullOrWhiteSpace(name))
+        {
+            args.PreventDefault();
+        }
+    }
+}
+```
+
+`StepsCanChangeEventArgs` properties:
+
+<ParamField path="SelectedIndex" type="int">
+  Zero-based index of the currently active step.
+</ParamField>
+
+<ParamField path="NewIndex" type="int">
+  Zero-based index of the step the user is trying to navigate to.
+</ParamField>
+
+<ParamField path="PreventDefault()" type="method">
+  Call this method to cancel the step transition.
+</ParamField>
+
+## Programmatic navigation
+
+Use `NextStep()` and `PrevStep()` to navigate from code — useful when you want custom navigation buttons or need to advance the wizard after an async operation.
+
+```razor
+<RadzenSteps @ref="@wizard" ShowStepsButtons="false">
+    <Steps>
+        <RadzenStepsItem Text="Step 1">Step 1 content</RadzenStepsItem>
+        <RadzenStepsItem Text="Step 2">Step 2 content</RadzenStepsItem>
+        <RadzenStepsItem Text="Step 3">Step 3 content</RadzenStepsItem>
+    </Steps>
+</RadzenSteps>
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" class="rz-mt-4">
+    <RadzenButton Text="Previous" Click="@(() => wizard.PrevStep())" ButtonStyle="ButtonStyle.Base" />
+    <RadzenButton Text="Next"     Click="@(() => wizard.NextStep())" />
+</RadzenStack>
+
+@code {
+    RadzenSteps wizard = default!;
+}
+```
+
+<Tip>
+  Set `ShowStepsButtons="false"` when providing your own navigation buttons to avoid duplicate controls.
+</Tip>
+
+## Transition animations
+
+The `Transition` parameter animates step content when switching between steps.
+
+| Value | Effect |
+|-------|--------|
+| `StepsTransition.None` (default) | No animation |
+| `StepsTransition.Fade` | Content fades in |
+| `StepsTransition.Slide` | Content slides in |
+
+Control animation speed with `TransitionDuration` (milliseconds, default `300`).
+
+```razor
+<RadzenSteps Transition="StepsTransition.Slide" TransitionDuration="400">
+    <Steps>
+        <RadzenStepsItem Text="Step 1">...</RadzenStepsItem>
+        <RadzenStepsItem Text="Step 2">...</RadzenStepsItem>
+    </Steps>
+</RadzenSteps>
+```
+
+## Disabled steps
+
+Set `Disabled="true"` on a `RadzenStepsItem` to prevent the user from navigating to that step directly by clicking its number. The built-in Next/Previous buttons will skip disabled steps.
+
+```razor
+<RadzenSteps>
+    <Steps>
+        <RadzenStepsItem Text="Step 1">...</RadzenStepsItem>
+        <RadzenStepsItem Text="Step 2" Disabled="true">...</RadzenStepsItem>
+        <RadzenStepsItem Text="Step 3">...</RadzenStepsItem>
+    </Steps>
+</RadzenSteps>
+```
+
+## Allowing or restricting direct step selection
+
+By default (`AllowStepSelect="true"`) users can click any step number to jump directly to it. Set `AllowStepSelect="false"` to restrict navigation to the Previous/Next buttons only.
+
+```razor
+<RadzenSteps AllowStepSelect="false">
+    ...
+</RadzenSteps>
+```
+
+## RadzenSteps parameters
+
+<ParamField path="SelectedIndex" type="int" default="0">
+  Zero-based index of the active step. Supports two-way binding with `@bind-SelectedIndex`.
+</ParamField>
+
+<ParamField path="Change" type="EventCallback<int>">
+  Fires after the active step changes. Receives the new step index.
+</ParamField>
+
+<ParamField path="CanChange" type="EventCallback<StepsCanChangeEventArgs>">
+  Fires before a step transition. Call `args.PreventDefault()` to cancel it.
+</ParamField>
+
+<ParamField path="ShowStepsButtons" type="bool" default="true">
+  Whether to render the built-in Previous and Next navigation buttons.
+</ParamField>
+
+<ParamField path="AllowStepSelect" type="bool" default="true">
+  When `true`, users can jump to any step by clicking its number. When `false`, only the Previous/Next buttons navigate.
+</ParamField>
+
+<ParamField path="Transition" type="StepsTransition" default="None">
+  Animation applied when switching steps. Values: `None`, `Fade`, `Slide`.
+</ParamField>
+
+<ParamField path="TransitionDuration" type="int" default="300">
+  Duration of the transition animation in milliseconds.
+</ParamField>
+
+<ParamField path="NextText" type="string" default="Next">
+  Label for the built-in Next button. Individual steps can override this via `RadzenStepsItem.NextText`.
+</ParamField>
+
+<ParamField path="PreviousText" type="string" default="Previous">
+  Label for the built-in Previous button. Individual steps can override this via `RadzenStepsItem.PreviousText`.
+</ParamField>
+
+<ParamField path="Steps" type="RenderFragment">
+  Container for `RadzenStepsItem` child components.
+</ParamField>
+
+## RadzenStepsItem parameters
+
+<ParamField path="Text" type="string">
+  Label shown in the step indicator.
+</ParamField>
+
+<ParamField path="Disabled" type="bool" default="false">
+  Prevents direct navigation to this step and skips it during Previous/Next traversal.
+</ParamField>
+
+<ParamField path="Visible" type="bool" default="true">
+  Controls whether the step is rendered. Hidden steps are skipped by Previous/Next navigation.
+</ParamField>
+
+<ParamField path="Selected" type="bool" default="false">
+  Set to `true` on a specific item to make it the initial active step at render time.
+</ParamField>
+
+<ParamField path="NextText" type="string">
+  Overrides `RadzenSteps.NextText` for this specific step.
+</ParamField>
+
+<ParamField path="PreviousText" type="string">
+  Overrides `RadzenSteps.PreviousText` for this specific step.
+</ParamField>
+
+<ParamField path="OnNextStep" type="EventCallback">
+  Fires when the user leaves this step by pressing Next.
+</ParamField>
+
+<ParamField path="OnPreviousStep" type="EventCallback">
+  Fires when the user leaves this step by pressing Previous.
+</ParamField>
+
+<ParamField path="ChildContent" type="RenderFragment">
+  Content rendered when this step is active.
+</ParamField>

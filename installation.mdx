@@ -1,0 +1,378 @@
+---
+title: 'Installation'
+description: 'Install the Radzen.Blazor NuGet package and configure your Blazor application step by step.'
+---
+
+This guide walks you through adding Radzen Blazor Components to an existing Blazor application. Choose the tab that matches your project's .NET version and hosting model.
+
+<Note>
+If you upgraded your application to .NET 8, 9, or 10, follow the instructions for the version you initially used (for example, [.NET 7 Server](#net-7-server)). The .NET 8+ tab assumes the new application layout that uses render modes, introduced with .NET 8.
+</Note>
+
+<Tabs>
+  <Tab title=".NET 8 / 9 / 10">
+
+<Steps>
+
+<Step title="Install the NuGet package">
+
+Add the `Radzen.Blazor` package to your project using one of the following methods:
+
+```bash
+dotnet add package Radzen.Blazor
+```
+
+Or add a package reference directly to your `.csproj` file:
+
+```xml
+<PackageReference Include="Radzen.Blazor" Version="*" />
+```
+
+You can also use the **NuGet Package Manager** inside Visual Studio to search for and install `Radzen.Blazor`.
+
+</Step>
+
+<Step title="Import the namespaces">
+
+Open `_Imports.razor` and append the following lines:
+
+```razor
+@using Radzen
+@using Radzen.Blazor
+```
+
+</Step>
+
+<Step title="Set the theme">
+
+Open `App.razor` and add the `<RadzenTheme>` component inside the `<head>` element:
+
+```razor
+<RadzenTheme Theme="material" @rendermode="InteractiveAuto" />
+```
+
+<Tip>
+Set `@rendermode` to the render mode you have enabled for your application (`InteractiveServer`, `InteractiveWebAssembly`, or `InteractiveAuto`). You can omit the `@rendermode` attribute entirely if you do not need to change the theme at runtime.
+</Tip>
+
+Then open `Program.cs` and register Radzen services before `builder.Build()`:
+
+```csharp
+builder.Services.AddRadzenComponents();
+```
+
+`AddRadzenComponents()` registers `DialogService`, `NotificationService`, `TooltipService`, `ContextMenuService`, and `ThemeService` as scoped services.
+
+</Step>
+
+<Step title="Include the JavaScript file">
+
+Open `App.razor` and add the Radzen script after the last `<script>` tag:
+
+```html
+<script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"></script>
+```
+
+</Step>
+
+<Step title="Use a component">
+
+Add any Radzen Blazor component to a `.razor` page using its tag name:
+
+```razor
+<RadzenButton Click="@ButtonClicked" Text="Hi" />
+
+@code {
+  void ButtonClicked()
+  {
+    // Handle the Click event
+  }
+}
+```
+
+</Step>
+
+<Step title="Enable Dialog, Notification, ContextMenu, and Tooltip">
+
+Open `MainLayout.razor` and add `<RadzenComponents>` at the end of the file, outside any positioned elements:
+
+```razor
+<RadzenComponents @rendermode="InteractiveAuto" />
+```
+
+<Warning>
+Do not nest `<RadzenComponents>` inside an element with `position: relative`, `position: absolute`, or `position: fixed`. Place it at the end of the layout file, after all other elements.
+</Warning>
+
+Set `@rendermode` to the render mode of your application. `RadzenDialog`, `RadzenContextMenu`, `RadzenTooltip`, and `RadzenNotification` require interactivity and do not work in static SSR mode.
+
+</Step>
+
+</Steps>
+
+  </Tab>
+  <Tab title=".NET 7 Server">
+
+<Steps>
+
+<Step title="Install the NuGet package">
+
+Add the `Radzen.Blazor` package to your project:
+
+```bash
+dotnet add package Radzen.Blazor
+```
+
+</Step>
+
+<Step title="Import the namespaces">
+
+Open `_Imports.razor` and append:
+
+```razor
+@using Radzen
+@using Radzen.Blazor
+```
+
+</Step>
+
+<Step title="Set the theme">
+
+Open `Pages/_Host.cshtml` and add this inside the `<head>` element:
+
+```html
+<component type="typeof(RadzenTheme)" render-mode="ServerPrerendered" param-Theme="@("material")" />
+```
+
+Then open `Program.cs` and register Radzen services:
+
+```csharp
+builder.Services.AddRadzenComponents();
+```
+
+</Step>
+
+<Step title="Include the JavaScript file">
+
+Open `Pages/_Host.cshtml` and add this after the last `<script>` tag:
+
+```html
+<script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"></script>
+```
+
+</Step>
+
+<Step title="Use a component">
+
+```razor
+<RadzenButton Click="@ButtonClicked" Text="Hi" />
+
+@code {
+  void ButtonClicked()
+  {
+    // Handle the Click event
+  }
+}
+```
+
+</Step>
+
+<Step title="Enable Dialog, Notification, ContextMenu, and Tooltip">
+
+Open `MainLayout.razor` and add at the end of the file:
+
+```razor
+<RadzenComponents />
+```
+
+<Warning>
+Do not nest `<RadzenComponents>` inside a positioned element. Place it at the end of the layout file.
+</Warning>
+
+</Step>
+
+</Steps>
+
+  </Tab>
+  <Tab title=".NET 7 WebAssembly (hosted)">
+
+<Steps>
+
+<Step title="Install the NuGet package">
+
+Add the `Radzen.Blazor` package to your project:
+
+```bash
+dotnet add package Radzen.Blazor
+```
+
+</Step>
+
+<Step title="Import the namespaces">
+
+Open `_Imports.razor` and append:
+
+```razor
+@using Radzen
+@using Radzen.Blazor
+```
+
+</Step>
+
+<Step title="Set the theme">
+
+Open `Pages/_Host.cshtml` and add this inside the `<head>` element:
+
+```html
+<component type="typeof(RadzenTheme)" render-mode="WebAssemblyPrerendered" param-Theme="@("material")" />
+```
+
+Then open `Program.cs` (server-side) and register Radzen services:
+
+```csharp
+builder.Services.AddRadzenComponents();
+```
+
+</Step>
+
+<Step title="Include the JavaScript file">
+
+Open `Pages/_Host.cshtml` and add after the last `<script>` tag:
+
+```html
+<script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"></script>
+```
+
+</Step>
+
+<Step title="Use a component">
+
+```razor
+<RadzenButton Click="@ButtonClicked" Text="Hi" />
+
+@code {
+  void ButtonClicked()
+  {
+    // Handle the Click event
+  }
+}
+```
+
+</Step>
+
+<Step title="Enable Dialog, Notification, ContextMenu, and Tooltip">
+
+Open `MainLayout.razor` and add at the end of the file:
+
+```razor
+<RadzenComponents />
+```
+
+</Step>
+
+</Steps>
+
+  </Tab>
+  <Tab title="WebAssembly (standalone)">
+
+<Steps>
+
+<Step title="Install the NuGet package">
+
+Add the `Radzen.Blazor` package to your project:
+
+```bash
+dotnet add package Radzen.Blazor
+```
+
+</Step>
+
+<Step title="Import the namespaces">
+
+Open `_Imports.razor` and append:
+
+```razor
+@using Radzen
+@using Radzen.Blazor
+```
+
+</Step>
+
+<Step title="Set the theme">
+
+Open `MainLayout.razor` and add the theme component inside a `<HeadContent>` block:
+
+```razor
+<HeadContent>
+    <RadzenTheme Theme="material" />
+</HeadContent>
+```
+
+Then open `Program.cs` and register Radzen services:
+
+```csharp
+builder.Services.AddRadzenComponents();
+```
+
+</Step>
+
+<Step title="Include the JavaScript file">
+
+Open `wwwroot/index.html` and add after the last `<script>` tag:
+
+```html
+<script src="_content/Radzen.Blazor/Radzen.Blazor.min.js"></script>
+```
+
+</Step>
+
+<Step title="Use a component">
+
+```razor
+<RadzenButton Click="@ButtonClicked" Text="Hi" />
+
+@code {
+  void ButtonClicked()
+  {
+    // Handle the Click event
+  }
+}
+```
+
+</Step>
+
+<Step title="Enable Dialog, Notification, ContextMenu, and Tooltip">
+
+Open `MainLayout.razor` and add at the end of the file:
+
+```razor
+<RadzenComponents />
+```
+
+</Step>
+
+</Steps>
+
+  </Tab>
+</Tabs>
+
+## Content Security Policy (CSP)
+
+To use Radzen Blazor components with a strict CSP, add the following directives to the CSP meta tag in the `<head>` element:
+
+```html
+<meta http-equiv="Content-Security-Policy"
+      content="base-uri 'self';
+               default-src 'self';
+               img-src data: https:;
+               object-src 'none';
+               script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' 'unsafe-inline';
+               style-src 'self' 'unsafe-inline';
+               upgrade-insecure-requests;">
+```
+
+## Next steps
+
+<Card title="Theming" icon="palette" href="/theming">
+  Choose a theme, switch themes at runtime, and customize CSS variables.
+</Card>

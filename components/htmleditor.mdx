@@ -1,0 +1,263 @@
+---
+title: "HTML Editor"
+description: "Rich text WYSIWYG editor with toolbar tools, custom commands, image upload, and source-code mode for Radzen Blazor."
+keywords: ["RadzenHtmlEditor", "rich text", "WYSIWYG", "HTML editor", "blazor"]
+---
+
+# HTML editor
+
+`RadzenHtmlEditor` is a WYSIWYG rich-text editor. Users compose formatted content in a familiar word-processor style; the component binds the resulting HTML markup to your `Value` property.
+
+```razor
+<RadzenHtmlEditor @bind-Value="@htmlContent" Style="height:400px;" />
+
+@code {
+    string htmlContent = "<p>Start writing…</p>";
+}
+```
+
+---
+
+## Toolbar tools
+
+The toolbar is composed of child components placed inside `RadzenHtmlEditor`. Omit any tool you don't need, or add only the tools relevant to your use case.
+
+```razor
+<RadzenHtmlEditor @bind-Value="@html" Style="height:500px;">
+    <RadzenHtmlEditorUndo />
+    <RadzenHtmlEditorRedo />
+    <RadzenHtmlEditorSeparator />
+    <RadzenHtmlEditorBold />
+    <RadzenHtmlEditorItalic />
+    <RadzenHtmlEditorUnderline />
+    <RadzenHtmlEditorStrikeThrough />
+    <RadzenHtmlEditorSeparator />
+    <RadzenHtmlEditorColor />
+    <RadzenHtmlEditorBackground />
+    <RadzenHtmlEditorSeparator />
+    <RadzenHtmlEditorAlignLeft />
+    <RadzenHtmlEditorAlignCenter />
+    <RadzenHtmlEditorAlignRight />
+    <RadzenHtmlEditorJustify />
+    <RadzenHtmlEditorSeparator />
+    <RadzenHtmlEditorUnorderedList />
+    <RadzenHtmlEditorOrderedList />
+    <RadzenHtmlEditorIndent />
+    <RadzenHtmlEditorOutdent />
+    <RadzenHtmlEditorSeparator />
+    <RadzenHtmlEditorLink />
+    <RadzenHtmlEditorUnlink />
+    <RadzenHtmlEditorImage />
+    <RadzenHtmlEditorSeparator />
+    <RadzenHtmlEditorFontName />
+    <RadzenHtmlEditorFontSize />
+    <RadzenHtmlEditorFormatBlock />
+    <RadzenHtmlEditorSource />
+</RadzenHtmlEditor>
+```
+
+<AccordionGroup>
+  <Accordion title="Formatting tools">
+    | Component | Description |
+    |---|---|
+    | `RadzenHtmlEditorBold` | Toggle **bold** |
+    | `RadzenHtmlEditorItalic` | Toggle *italic* |
+    | `RadzenHtmlEditorUnderline` | Toggle underline |
+    | `RadzenHtmlEditorStrikeThrough` | Toggle ~~strikethrough~~ |
+    | `RadzenHtmlEditorSubscript` | Toggle subscript |
+    | `RadzenHtmlEditorSuperscript` | Toggle superscript |
+    | `RadzenHtmlEditorColor` | Set foreground text color |
+    | `RadzenHtmlEditorBackground` | Set text background color |
+  </Accordion>
+  <Accordion title="Paragraph tools">
+    | Component | Description |
+    |---|---|
+    | `RadzenHtmlEditorAlignLeft` | Left-align paragraph |
+    | `RadzenHtmlEditorAlignCenter` | Center-align paragraph |
+    | `RadzenHtmlEditorAlignRight` | Right-align paragraph |
+    | `RadzenHtmlEditorJustify` | Justify paragraph |
+    | `RadzenHtmlEditorUnorderedList` | Bullet list |
+    | `RadzenHtmlEditorOrderedList` | Numbered list |
+    | `RadzenHtmlEditorIndent` | Increase indent |
+    | `RadzenHtmlEditorOutdent` | Decrease indent |
+    | `RadzenHtmlEditorFormatBlock` | Select paragraph style (h1–h6, p, pre, blockquote) |
+  </Accordion>
+  <Accordion title="Insert tools">
+    | Component | Description |
+    |---|---|
+    | `RadzenHtmlEditorLink` | Insert or edit a hyperlink |
+    | `RadzenHtmlEditorUnlink` | Remove a hyperlink |
+    | `RadzenHtmlEditorImage` | Insert an image from URL or file upload |
+    | `RadzenHtmlEditorFontName` | Select font family |
+    | `RadzenHtmlEditorFontSize` | Select font size |
+  </Accordion>
+  <Accordion title="Editor tools">
+    | Component | Description |
+    |---|---|
+    | `RadzenHtmlEditorUndo` | Undo last change |
+    | `RadzenHtmlEditorRedo` | Redo undone change |
+    | `RadzenHtmlEditorSource` | Toggle between Design and Source modes |
+    | `RadzenHtmlEditorSeparator` | Visual divider between toolbar groups |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Image upload
+
+Set `UploadUrl` to a server endpoint that accepts `multipart/form-data` image uploads. When the user inserts an image via the toolbar, the file is posted to this URL and the returned URL is embedded in the HTML.
+
+```razor
+<RadzenHtmlEditor @bind-Value="@articleBody"
+                  UploadUrl="api/upload/image"
+                  Style="height:600px;">
+    <RadzenHtmlEditorBold />
+    <RadzenHtmlEditorItalic />
+    <RadzenHtmlEditorSeparator />
+    <RadzenHtmlEditorImage />
+</RadzenHtmlEditor>
+```
+
+To send custom headers with the image upload request (e.g., an auth token), use `UploadHeaders`:
+
+```razor
+<RadzenHtmlEditor @bind-Value="@content"
+                  UploadUrl="api/upload/image"
+                  UploadHeaders="@uploadHeaders">
+    <RadzenHtmlEditorImage />
+</RadzenHtmlEditor>
+
+@code {
+    string content = string.Empty;
+    Dictionary<string, string> uploadHeaders = new()
+    {
+        ["Authorization"] = "Bearer your-token-here"
+    };
+}
+```
+
+---
+
+## Custom tools
+
+Use `RadzenHtmlEditorCustomTool` to add toolbar buttons that execute your own logic. The `Execute` callback receives a `HtmlEditorExecuteEventArgs` containing the `CommandName` and a reference to the editor instance.
+
+```razor
+<RadzenHtmlEditor @bind-Value="@html" Execute="@OnExecute">
+    <RadzenHtmlEditorBold />
+    <RadzenHtmlEditorItalic />
+    <RadzenHtmlEditorSeparator />
+    <RadzenHtmlEditorCustomTool CommandName="InsertDate"
+                                Icon="calendar_today"
+                                Title="Insert today's date" />
+    <RadzenHtmlEditorCustomTool CommandName="InsertDivider"
+                                Icon="horizontal_rule"
+                                Title="Insert divider" />
+</RadzenHtmlEditor>
+
+@code {
+    string html = string.Empty;
+
+    async Task OnExecute(HtmlEditorExecuteEventArgs args)
+    {
+        if (args.CommandName == "InsertDate")
+        {
+            await args.Editor.ExecuteCommandAsync(
+                HtmlEditorCommands.InsertHtml,
+                $"<strong>{DateTime.Today:D}</strong>");
+        }
+        else if (args.CommandName == "InsertDivider")
+        {
+            await args.Editor.ExecuteCommandAsync(
+                HtmlEditorCommands.InsertHtml,
+                "<hr />");
+        }
+    }
+}
+```
+
+The `HtmlEditorCommands` static class lists all built-in command names (`Bold`, `Italic`, `InsertHtml`, `CreateLink`, etc.) that you can pass to `ExecuteCommandAsync`.
+
+---
+
+## Design vs. source mode
+
+Users can switch between visual editing and raw HTML using `RadzenHtmlEditorSource`. You can also set the initial mode programmatically:
+
+```razor
+<RadzenHtmlEditor @bind-Value="@markup"
+                  Mode="HtmlEditorMode.Source">
+    <RadzenHtmlEditorSource />
+</RadzenHtmlEditor>
+```
+
+`HtmlEditorMode.Design` shows the WYSIWYG view; `HtmlEditorMode.Source` shows the raw HTML textarea.
+
+---
+
+## Filtering pasted content
+
+The `Paste` event fires when the user pastes content and lets you sanitize or transform the HTML before it is inserted:
+
+```razor
+<RadzenHtmlEditor @bind-Value="@html" Paste="@OnPaste" />
+
+@code {
+    string html = string.Empty;
+
+    void OnPaste(HtmlEditorPasteEventArgs args)
+    {
+        // Strip <script> tags and inline styles from pasted content
+        args.Html = System.Text.RegularExpressions.Regex.Replace(
+            args.Html,
+            @"<script[^>]*>.*?</script>",
+            string.Empty,
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+    }
+}
+```
+
+---
+
+## Key parameters
+
+<ParamField path="Value" type="string">
+  The HTML content. Use `@bind-Value` for two-way binding.
+</ParamField>
+
+<ParamField path="Mode" type="HtmlEditorMode" default="Design">
+  Initial editor mode: `HtmlEditorMode.Design` for WYSIWYG, `HtmlEditorMode.Source` for raw HTML.
+</ParamField>
+
+<ParamField path="ShowToolbar" type="boolean" default="true">
+  Hide the formatting toolbar (useful for read-only or simplified views).
+</ParamField>
+
+<ParamField path="UploadUrl" type="string">
+  Server endpoint URL for image uploads. The editor POSTs the image file as `multipart/form-data` and expects a URL string in the response body.
+</ParamField>
+
+<ParamField path="UploadHeaders" type="IDictionary<string, string>">
+  Custom HTTP headers added to image upload requests.
+</ParamField>
+
+<ParamField path="Immediate" type="boolean" default="false">
+  When in Source mode, update the bound value on every keystroke rather than on blur.
+</ParamField>
+
+<ParamField path="Paste" type="EventCallback<HtmlEditorPasteEventArgs>">
+  Fired when the user pastes content. Modify `args.Html` to sanitize pasted markup.
+</ParamField>
+
+<ParamField path="Execute" type="EventCallback<HtmlEditorExecuteEventArgs>">
+  Fired when the user activates a toolbar command (including custom tools). Use `args.CommandName` to identify which command ran.
+</ParamField>
+
+<ParamField path="UploadError" type="EventCallback<UploadErrorEventArgs>">
+  Fired when an image upload fails.
+</ParamField>
+
+<Tip>
+  Call `await editor.ExecuteCommandAsync(HtmlEditorCommands.SelectAll)` followed by `await editor.ExecuteCommandAsync(HtmlEditorCommands.Delete)` to programmatically clear the editor content.
+</Tip>

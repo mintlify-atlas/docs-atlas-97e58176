@@ -1,0 +1,159 @@
+---
+title: "Tooltip"
+description: "Use RadzenTooltip with TooltipService to show text or custom HTML tooltips on hover, on click, or programmatically at any element reference."
+---
+
+`RadzenTooltip` is the host component that renders tooltip overlays. You control when and where tooltips appear by calling `TooltipService` from your components.
+
+## Setup
+
+`TooltipService` is registered automatically with `AddRadzenComponents()`. Add `<RadzenComponents />` once in your main layout.
+
+```razor MainLayout.razor
+@inherits LayoutComponentBase
+
+<RadzenComponents />
+
+<article>
+    @Body
+</article>
+```
+
+Inject `TooltipService` wherever you need to show tooltips.
+
+```razor
+@inject TooltipService TooltipService
+```
+
+## Showing a text tooltip
+
+Use the `MouseEnter` event of any Radzen component to open a tooltip when the pointer moves over it. Pass the `ElementReference` received from the event argument.
+
+```razor
+@inject TooltipService TooltipService
+
+<RadzenButton Text="Save"
+              MouseEnter="@(args => TooltipService.Open(args, "Save the current record"))"
+              MouseLeave="@(args => TooltipService.Close())" />
+```
+
+`MouseEnter` on Radzen components provides an `ElementReference` directly. Call `TooltipService.Close()` on `MouseLeave` if you want the tooltip to disappear when the cursor leaves.
+
+## Tooltip on a plain HTML element
+
+Capture the element reference with `@ref` and open the tooltip from the `onmouseenter` handler.
+
+```razor
+@inject TooltipService TooltipService
+
+<span @ref="spanRef"
+      @onmouseenter="ShowTooltip"
+      @onmouseleave="@(_ => TooltipService.Close())">
+    Hover me
+</span>
+
+@code {
+    ElementReference spanRef;
+
+    void ShowTooltip() =>
+        TooltipService.Open(spanRef, "This is a plain HTML element tooltip");
+}
+```
+
+## Tooltip positions
+
+Pass `TooltipOptions` to control where the tooltip appears relative to its target element.
+
+```razor
+@inject TooltipService TooltipService
+
+<RadzenButton Text="Top"    MouseEnter="@(args => TooltipService.Open(args, "Top tooltip",    new TooltipOptions { Position = TooltipPosition.Top    }))" />
+<RadzenButton Text="Bottom" MouseEnter="@(args => TooltipService.Open(args, "Bottom tooltip", new TooltipOptions { Position = TooltipPosition.Bottom }))" />
+<RadzenButton Text="Left"   MouseEnter="@(args => TooltipService.Open(args, "Left tooltip",   new TooltipOptions { Position = TooltipPosition.Left   }))" />
+<RadzenButton Text="Right"  MouseEnter="@(args => TooltipService.Open(args, "Right tooltip",  new TooltipOptions { Position = TooltipPosition.Right  }))" />
+```
+
+`TooltipPosition` values: `Top`, `Bottom` (default), `Left`, `Right`.
+
+## Custom HTML tooltip content
+
+Use the `RenderFragment<TooltipService>` overload to render arbitrary Blazor markup inside the tooltip.
+
+```razor
+@inject TooltipService TooltipService
+
+<RadzenButton Text="Details" MouseEnter="@ShowRichTooltip" />
+
+@code {
+    void ShowRichTooltip(ElementReference el) =>
+        TooltipService.Open(el, ts =>
+        @<RadzenStack Gap="0.25rem">
+            <RadzenText TextStyle="TextStyle.Subtitle2">Keyboard shortcut</RadzenText>
+            <span><kbd>Ctrl</kbd> + <kbd>S</kbd> — Save</span>
+            <span><kbd>Ctrl</kbd> + <kbd>Z</kbd> — Undo</span>
+        </RadzenStack>,
+        new TooltipOptions { Position = TooltipPosition.Top });
+}
+```
+
+## Delay and duration
+
+`Delay` controls how long (in milliseconds) after the pointer enters before the tooltip appears. `Duration` controls how long the tooltip remains visible before auto-closing. Set `Duration` to `null` to keep the tooltip open until explicitly closed or the user navigates away.
+
+```razor
+@inject TooltipService TooltipService
+
+<RadzenButton Text="Hover and wait"
+              MouseEnter="@(args => TooltipService.Open(args, "Shown after 500 ms, auto-closes after 5 s",
+                  new TooltipOptions
+                  {
+                      Delay    = 500,
+                      Duration = 5000,
+                      Position = TooltipPosition.Top
+                  }))" />
+```
+
+## Closing on document click
+
+By default (`CloseTooltipOnDocumentClick = true`), clicking anywhere on the page closes the active tooltip. Disable this if you want the tooltip to remain visible after a click:
+
+```razor
+TooltipService.Open(element, "Stays open after clicking",
+    new TooltipOptions { CloseTooltipOnDocumentClick = false });
+```
+
+## Closing programmatically
+
+```csharp
+TooltipService.Close();
+```
+
+## TooltipOptions reference
+
+<ParamField path="Position" type="TooltipPosition" default="Bottom">
+  Where the tooltip appears relative to the target element: `Top`, `Bottom`, `Left`, or `Right`.
+</ParamField>
+
+<ParamField path="Duration" type="int?" default="2000">
+  Milliseconds before the tooltip auto-closes. Set to `null` for a persistent tooltip.
+</ParamField>
+
+<ParamField path="Delay" type="int?">
+  Milliseconds to wait after the pointer enters before showing the tooltip. Defaults to no delay.
+</ParamField>
+
+<ParamField path="CloseTooltipOnDocumentClick" type="boolean" default="true">
+  Dismiss the tooltip when the user clicks anywhere on the page.
+</ParamField>
+
+<ParamField path="Style" type="string">
+  Inline CSS applied to the tooltip element.
+</ParamField>
+
+<ParamField path="CssClass" type="string">
+  Custom CSS class added to the tooltip element.
+</ParamField>
+
+<Note>
+  `TooltipService` automatically closes any open tooltip when the user navigates to a different page.
+</Note>

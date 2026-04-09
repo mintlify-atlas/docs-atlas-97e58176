@@ -1,0 +1,251 @@
+---
+title: "Scheduler"
+description: "A calendar scheduler component with Day, Week, Month, MultiDay, Year Planner, and Year Timeline views. Supports drag-and-drop rescheduling, custom appointment templates, and server-side data loading."
+---
+
+`RadzenScheduler<TItem>` renders a calendar-based view of time-bounded events. You supply a data collection and tell the component which properties hold the start time, end time, and display text. Views are added as child components.
+
+## Basic setup
+
+```razor
+<RadzenScheduler Data="@appointments"
+                 TItem="Appointment"
+                 StartProperty="Start"
+                 EndProperty="End"
+                 TextProperty="Title">
+    <RadzenDayView />
+    <RadzenWeekView />
+    <RadzenMonthView />
+</RadzenScheduler>
+
+@code {
+    class Appointment
+    {
+        public DateTime Start { get; set; }
+        public DateTime End   { get; set; }
+        public string   Title { get; set; }
+    }
+
+    List<Appointment> appointments = new()
+    {
+        new() { Start = DateTime.Today.AddHours(9),  End = DateTime.Today.AddHours(11), Title = "Team meeting" },
+        new() { Start = DateTime.Today.AddHours(14), End = DateTime.Today.AddHours(15), Title = "Code review" },
+    };
+}
+```
+
+## Available views
+
+Add any combination of view components as children of `RadzenScheduler`. The first view listed becomes the default.
+
+| Component | Description |
+|---|---|
+| `RadzenDayView` | Single-day column with hourly time slots. |
+| `RadzenWeekView` | Seven-day column view. |
+| `RadzenMonthView` | Full calendar month grid. |
+| `RadzenMultiDayView` | Configurable number of side-by-side days. |
+| `RadzenYearPlannerView` | All 12 months at a glance. |
+| `RadzenYearTimelineView` | Year as a horizontal timeline. |
+
+```razor
+<RadzenScheduler Data="@appointments" TItem="Appointment"
+                 StartProperty="Start" EndProperty="End" TextProperty="Title">
+    <RadzenDayView />
+    <RadzenWeekView />
+    <RadzenMonthView />
+    <RadzenMultiDayView NumberOfDays="3" />
+    <RadzenYearPlannerView />
+    <RadzenYearTimelineView />
+</RadzenScheduler>
+```
+
+<ParamField path="SelectedIndex" type="int" default="0">
+  Zero-based index of the view to display on first render.
+</ParamField>
+
+<ParamField path="Date" type="DateTime" default="DateTime.Today">
+  Initial date shown when the component first renders.
+</ParamField>
+
+## Data binding parameters
+
+<ParamField path="Data" type="IEnumerable<TItem>">
+  Collection of appointment items. Every item whose time range overlaps the current view period is rendered.
+</ParamField>
+
+<ParamField path="StartProperty" type="string" required>
+  Name of the `DateTime` property representing the appointment start time.
+</ParamField>
+
+<ParamField path="EndProperty" type="string" required>
+  Name of the `DateTime` property representing the appointment end time.
+</ParamField>
+
+<ParamField path="TextProperty" type="string" required>
+  Name of the `string` property used as the appointment label.
+</ParamField>
+
+## Custom appointment template
+
+Use `Template` to replace the default appointment rendering. The context is the data item.
+
+```razor
+<RadzenScheduler Data="@appointments" TItem="Appointment"
+                 StartProperty="Start" EndProperty="End" TextProperty="Title">
+    <Template Context="appt">
+        <RadzenStack Gap="0.25rem">
+            <strong>@appt.Title</strong>
+            <RadzenText TextStyle="TextStyle.Caption">@appt.Location</RadzenText>
+        </RadzenStack>
+    </Template>
+    <RadzenWeekView />
+    <RadzenMonthView />
+</RadzenScheduler>
+```
+
+## Styling appointments at render time
+
+The `AppointmentRender` action fires once per appointment per render. Mutate `args.Attributes` to add inline styles or CSS classes. Do not call `StateHasChanged` inside this callback.
+
+```razor
+<RadzenScheduler Data="@appointments" TItem="Appointment"
+                 StartProperty="Start" EndProperty="End" TextProperty="Title"
+                 AppointmentRender="@OnAppointmentRender">
+    <RadzenWeekView />
+</RadzenScheduler>
+
+@code {
+    void OnAppointmentRender(SchedulerAppointmentRenderEventArgs<Appointment> args)
+    {
+        args.Attributes["style"] = args.Data.IsUrgent
+            ? "background: #d32f2f; color: white;"
+            : "background: #1976d2; color: white;";
+    }
+}
+```
+
+Similarly, `SlotRender` lets you style calendar slots (e.g., highlight today):
+
+```csharp
+void OnSlotRender(SchedulerSlotRenderEventArgs args)
+{
+    if (args.View.Text == "Month" && args.Start.Date == DateTime.Today)
+    {
+        args.Attributes["style"] = "background: rgba(255, 220, 40, 0.2);";
+    }
+}
+```
+
+## Events
+
+### SlotSelect — adding appointments
+
+`SlotSelect` fires when the user clicks an empty calendar slot. Use it to open a dialog and create a new appointment.
+
+```razor
+<RadzenScheduler Data="@appointments" TItem="Appointment"
+                 StartProperty="Start" EndProperty="End" TextProperty="Title"
+                 SlotSelect="@OnSlotSelect">
+    <RadzenWeekView />
+</RadzenScheduler>
+
+@code {
+    async Task OnSlotSelect(SchedulerSlotSelectEventArgs args)
+    {
+        var result = await DialogService.OpenAsync<AddAppointmentDialog>("Add appointment",
+            new Dictionary<string, object>
+            {
+                { "Start", args.Start },
+                { "End",   args.End   }
+            });
+
+        if (result is Appointment appt)
+        {
+            appointments.Add(appt);
+            await scheduler.Reload();
+        }
+    }
+}
+```
+
+### AppointmentSelect — editing appointments
+
+```csharp
+async Task OnAppointmentSelect(SchedulerAppointmentSelectEventArgs<Appointment> args)
+{
+    var result = await DialogService.OpenAsync<EditAppointmentDialog>("Edit",
+        new Dictionary<string, object> { { "Appointment", args.Data } });
+
+    if (result == true)
+        await scheduler.Reload();
+}
+```
+
+### AppointmentMove — drag and drop
+
+`AppointmentMove` fires when an appointment is dragged to a new time slot. The `TimeSpan` property indicates how much the appointment was shifted.
+
+```csharp
+async Task OnAppointmentMove(SchedulerAppointmentMoveEventArgs args)
+{
+    var appt = appointments.Single(a => a == (Appointment)args.Appointment.Data);
+    appt.Start += args.TimeSpan;
+    appt.End   += args.TimeSpan;
+    await scheduler.Reload();
+}
+```
+
+## Server-side data (LoadData)
+
+Use `LoadData` to fetch only the appointments relevant to the currently visible date range. `SchedulerLoadDataEventArgs` provides the `Start` and `End` of the visible period.
+
+```razor
+<RadzenScheduler @ref="scheduler"
+                 Data="@appointments"
+                 TItem="Appointment"
+                 StartProperty="Start" EndProperty="End" TextProperty="Title"
+                 LoadData="@LoadData">
+    <RadzenWeekView />
+    <RadzenMonthView />
+</RadzenScheduler>
+
+@code {
+    RadzenScheduler<Appointment> scheduler;
+    IEnumerable<Appointment> appointments;
+
+    async Task LoadData(SchedulerLoadDataEventArgs args)
+    {
+        appointments = await appointmentService.GetAppointmentsAsync(args.Start, args.End);
+    }
+}
+```
+
+`SchedulerLoadDataEventArgs` properties:
+
+| Property | Type | Description |
+|---|---|---|
+| `Start` | `DateTime` | Beginning of the currently rendered period. |
+| `End` | `DateTime` | End of the currently rendered period. |
+| `View` | `ISchedulerView` | The currently active view. |
+
+## Key parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `Data` | `IEnumerable<TItem>` | — | Appointment data. |
+| `TItem` | generic | — | Appointment model type. |
+| `StartProperty` | `string` | — | DateTime start property name. |
+| `EndProperty` | `string` | — | DateTime end property name. |
+| `TextProperty` | `string` | — | Display text property name. |
+| `Date` | `DateTime` | `DateTime.Today` | Initial display date. |
+| `SelectedIndex` | `int` | `0` | Initially selected view index. |
+| `ShowHeader` | `bool` | `true` | Show the navigation header. |
+| `ShowNavigationButtons` | `bool` | `true` | Show previous/next buttons. |
+| `ShowTodayButton` | `bool` | `true` | Show the Today button. |
+| `LoadData` | `EventCallback<SchedulerLoadDataEventArgs>` | — | Server-side data handler. |
+| `SlotSelect` | `EventCallback<SchedulerSlotSelectEventArgs>` | — | User clicked an empty slot. |
+| `AppointmentSelect` | `EventCallback<SchedulerAppointmentSelectEventArgs<TItem>>` | — | User clicked an appointment. |
+| `AppointmentMove` | `EventCallback<SchedulerAppointmentMoveEventArgs>` | — | Appointment dragged to a new slot. |
+| `AppointmentRender` | `Action<SchedulerAppointmentRenderEventArgs<TItem>>` | — | Style appointments at render time. |
+| `SlotRender` | `Action<SchedulerSlotRenderEventArgs>` | — | Style time slots at render time. |
+| `Template` | `RenderFragment<TItem>` | — | Custom appointment content. |

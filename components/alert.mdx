@@ -1,0 +1,282 @@
+---
+title: "Alert, Badge & Skeleton"
+description: "RadzenAlert displays contextual messages, RadzenBadge shows status labels and counts, and RadzenSkeleton renders loading placeholders that match your content layout."
+---
+
+## RadzenAlert
+
+`RadzenAlert` renders an inline feedback message with a semantic color, an optional icon, and an optional close button. It is suitable for page-level notices, form-level validation summaries, and inline status messages.
+
+### Basic usage
+
+```razor
+<RadzenAlert AlertStyle="AlertStyle.Success" Title="Saved" Text="Your record has been saved." />
+
+<RadzenAlert AlertStyle="AlertStyle.Warning">
+    Your session will expire in 5 minutes.
+</RadzenAlert>
+
+<RadzenAlert AlertStyle="AlertStyle.Danger" Title="Error" AllowClose="false">
+    Unable to connect to the server. Please try again.
+</RadzenAlert>
+```
+
+### Dismissible alert
+
+Set `AllowClose="true"` (the default) to display a close button. Handle the `Close` event or bind `Visible` to remove the alert from the DOM after dismissal.
+
+```razor
+@if (showAlert)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Info"
+                 Variant="Variant.Flat"
+                 AllowClose="true"
+                 Close="@(() => showAlert = false)">
+        This page uses a new layout. Learn more in the documentation.
+    </RadzenAlert>
+}
+
+@code {
+    bool showAlert = true;
+}
+```
+
+### AlertStyle options
+
+| Value       | Intended use                            |
+|-------------|-----------------------------------------|
+| `Base`      | Neutral, theme-default color (default)  |
+| `Primary`   | Branded/primary color                   |
+| `Secondary` | Secondary brand color                   |
+| `Light`     | Subtle, low-contrast background         |
+| `Dark`      | High-contrast dark background           |
+| `Info`      | Informational messages (blue)           |
+| `Success`   | Successful outcomes (green)             |
+| `Warning`   | Cautionary messages (orange)            |
+| `Danger`    | Errors and destructive actions (red)    |
+
+### Variant and shade
+
+Combine `Variant` with `AlertStyle` to change the visual fill level:
+
+```razor
+<RadzenAlert AlertStyle="AlertStyle.Success" Variant="Variant.Filled">Filled (default)</RadzenAlert>
+<RadzenAlert AlertStyle="AlertStyle.Success" Variant="Variant.Flat">Flat — subtle background</RadzenAlert>
+<RadzenAlert AlertStyle="AlertStyle.Success" Variant="Variant.Outlined">Outlined — border only</RadzenAlert>
+<RadzenAlert AlertStyle="AlertStyle.Success" Variant="Variant.Text">Text — minimal styling</RadzenAlert>
+```
+
+Use `Shade` to lighten or darken the fill:
+
+```razor
+<RadzenAlert AlertStyle="AlertStyle.Info" Shade="Shade.Lighter">Lighter shade</RadzenAlert>
+<RadzenAlert AlertStyle="AlertStyle.Info" Shade="Shade.Darker">Darker shade</RadzenAlert>
+```
+
+### RadzenAlert parameters
+
+<ParamField path="AlertStyle" type="AlertStyle" default="Base">
+  Semantic color of the alert. Determines the background, text color, and default icon.
+</ParamField>
+
+<ParamField path="Variant" type="Variant" default="Filled">
+  Visual appearance: `Filled`, `Flat`, `Outlined`, or `Text`.
+</ParamField>
+
+<ParamField path="Shade" type="Shade" default="Default">
+  Color intensity. Works with `AlertStyle` to adjust lightness/darkness.
+</ParamField>
+
+<ParamField path="Size" type="AlertSize" default="Medium">
+  Controls padding and font size: `ExtraSmall`, `Small`, `Medium`, or `Large`.
+</ParamField>
+
+<ParamField path="Title" type="string">
+  Bold heading text displayed at the top of the alert.
+</ParamField>
+
+<ParamField path="Text" type="string">
+  Body text. Overridden by `ChildContent` when custom markup is provided.
+</ParamField>
+
+<ParamField path="Icon" type="string">
+  Custom Material Symbols icon name, e.g. `"lock"`. Overrides the automatic contextual icon.
+</ParamField>
+
+<ParamField path="ShowIcon" type="boolean" default="true">
+  Show or hide the leading icon.
+</ParamField>
+
+<ParamField path="AllowClose" type="boolean" default="true">
+  Show the close button in the top-right corner.
+</ParamField>
+
+<ParamField path="Close" type="EventCallback">
+  Fires when the user clicks the close button.
+</ParamField>
+
+---
+
+## RadzenBadge
+
+`RadzenBadge` is a compact label used for counts, statuses, and tags. It supports the same style, variant, and shade system as `RadzenAlert`.
+
+### Basic usage
+
+```razor
+<RadzenBadge BadgeStyle="BadgeStyle.Primary" Text="New" />
+<RadzenBadge BadgeStyle="BadgeStyle.Success" Text="Active" IsPill="true" />
+<RadzenBadge BadgeStyle="BadgeStyle.Danger"  Text="3"      IsPill="true" />
+```
+
+### Notification count overlay
+
+Position a badge absolutely over an icon to indicate unread counts.
+
+```razor
+<span style="position: relative; display: inline-block;">
+    <RadzenIcon Icon="notifications" />
+    <RadzenBadge BadgeStyle="BadgeStyle.Danger"
+                 Text="5"
+                 IsPill="true"
+                 Style="position: absolute; top: -8px; right: -10px;" />
+</span>
+```
+
+### Variants and pill shape
+
+```razor
+<RadzenBadge BadgeStyle="BadgeStyle.Info"    Variant="Variant.Flat"     Text="Flat"     IsPill="true" />
+<RadzenBadge BadgeStyle="BadgeStyle.Warning" Variant="Variant.Outlined" Text="Outlined" IsPill="true" />
+<RadzenBadge BadgeStyle="BadgeStyle.Success" Variant="Variant.Text"     Text="Text"     IsPill="true" />
+```
+
+### Custom child content
+
+```razor
+<RadzenBadge BadgeStyle="BadgeStyle.Secondary" IsPill="true">
+    <RadzenIcon Icon="star" Style="font-size: 0.75rem;" /> Featured
+</RadzenBadge>
+```
+
+### BadgeStyle options
+
+`BadgeStyle` shares the same values as `AlertStyle`: `Primary`, `Secondary`, `Light`, `Base`, `Dark`, `Success`, `Danger`, `Warning`, `Info`.
+
+### RadzenBadge parameters
+
+<ParamField path="BadgeStyle" type="BadgeStyle" default="Primary">
+  Semantic color of the badge.
+</ParamField>
+
+<ParamField path="Variant" type="Variant" default="Filled">
+  Visual appearance: `Filled`, `Flat`, `Outlined`, or `Text`.
+</ParamField>
+
+<ParamField path="Shade" type="Shade" default="Default">
+  Color intensity shade.
+</ParamField>
+
+<ParamField path="Text" type="string">
+  Text content displayed inside the badge.
+</ParamField>
+
+<ParamField path="IsPill" type="boolean" default="false">
+  Render the badge with fully rounded (pill/capsule) ends.
+</ParamField>
+
+---
+
+## RadzenSkeleton
+
+`RadzenSkeleton` renders a gray placeholder shape while content is loading. It mimics the structure of the real content so the page layout does not shift when data arrives.
+
+### Shape variants
+
+```razor
+<!-- Text line (default) -->
+<RadzenSkeleton Style="width: 200px; height: 16px;" />
+
+<!-- Circular — use for avatars and icons -->
+<RadzenSkeleton Variant="SkeletonVariant.Circular" Style="width: 48px; height: 48px;" />
+
+<!-- Rectangular — use for images and card thumbnails -->
+<RadzenSkeleton Variant="SkeletonVariant.Rectangular" Style="width: 100%; height: 160px;" />
+```
+
+The `Text` variant height scales with the parent element's `font-size`, making it easy to match text baselines.
+
+### Animations
+
+```razor
+<RadzenSkeleton Style="width: 60%;" Animation="SkeletonAnimation.None" />   <!-- static (default) -->
+<RadzenSkeleton Style="width: 60%;" Animation="SkeletonAnimation.Pulse" />  <!-- fades in and out -->
+<RadzenSkeleton Style="width: 60%;" Animation="SkeletonAnimation.Wave" />   <!-- shimmer moves across -->
+```
+
+### Card skeleton
+
+Compose multiple skeletons to match a card layout:
+
+```razor
+<RadzenCard Variant="Variant.Outlined" Style="width: 300px; padding: 1.5rem;">
+    <RadzenStack Gap="1rem">
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center">
+            <RadzenSkeleton Variant="SkeletonVariant.Circular" Style="width: 50px; height: 50px;" />
+            <RadzenStack Gap="0.5rem">
+                <RadzenSkeleton Style="width: 120px; height: 16px;" />
+                <RadzenSkeleton Style="width: 80px;  height: 14px;" />
+            </RadzenStack>
+        </RadzenStack>
+
+        <RadzenSkeleton Style="width: 100%; height: 14px;" />
+        <RadzenSkeleton Style="width: 90%;  height: 14px;" />
+        <RadzenSkeleton Style="width: 70%;  height: 14px;" />
+
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
+            <RadzenSkeleton Style="width: 80px; height: 32px;" />
+            <RadzenSkeleton Style="width: 80px; height: 32px;" />
+        </RadzenStack>
+    </RadzenStack>
+</RadzenCard>
+```
+
+### DataGrid skeleton
+
+Use `RadzenDataGrid`'s `LoadingTemplate` to replace the built-in spinner with a skeleton that mirrors the grid structure:
+
+```razor
+<RadzenDataGrid Data="@employees" IsLoading="@isLoading">
+    <Columns>
+        <RadzenDataGridColumn Property="FirstName" Title="First Name" />
+        <RadzenDataGridColumn Property="LastName"  Title="Last Name"  />
+    </Columns>
+    <LoadingTemplate>
+        @for (int i = 0; i < 5; i++)
+        {
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
+                <RadzenSkeleton Animation="SkeletonAnimation.Wave" Style="width: 40%; height: 16px;" />
+                <RadzenSkeleton Animation="SkeletonAnimation.Wave" Style="width: 40%; height: 16px;" />
+            </RadzenStack>
+        }
+    </LoadingTemplate>
+</RadzenDataGrid>
+```
+
+### RadzenSkeleton parameters
+
+<ParamField path="Variant" type="SkeletonVariant" default="Text">
+  Shape of the placeholder: `Text`, `Circular`, or `Rectangular`.
+</ParamField>
+
+<ParamField path="Animation" type="SkeletonAnimation" default="None">
+  Loading animation: `None` (static), `Pulse` (fade), or `Wave` (shimmer).
+</ParamField>
+
+<ParamField path="Style" type="string">
+  Inline CSS for sizing the skeleton. Use `width` and `height` to match the dimensions of the content being loaded.
+</ParamField>
+
+<Tip>
+  Match `width` and `height` to the actual content dimensions. Consistent sizing prevents layout shift when the real content replaces the skeleton.
+</Tip>

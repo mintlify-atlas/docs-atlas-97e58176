@@ -1,0 +1,254 @@
+---
+title: "Pager"
+description: "Pagination controls for navigating large datasets with page numbers, navigation buttons, page size selector, and summary text."
+keywords: ["pager", "pagination", "page size", "RadzenPager", "PagerEventArgs", "blazor"]
+---
+
+`RadzenPager` renders a standalone pagination bar with First/Previous/Next/Last buttons, numbered page links, an optional page size selector, and an optional summary line. It works independently or alongside data components like `RadzenDataGrid` and `RadzenDataList`.
+
+## Basic usage
+
+Provide `Count` (total item count) and `PageSize`. Handle `PageChanged` to load the correct slice of data using `args.Skip` and `args.Top`.
+
+```razor
+<RadzenPager Count="@totalCount"
+             PageSize="20"
+             PageNumbersCount="5"
+             PageChanged="@LoadPage" />
+
+@code {
+    int totalCount = 248;
+
+    async Task LoadPage(PagerEventArgs args)
+    {
+        // args.Skip  — how many records to skip
+        // args.Top   — how many records to take (equals PageSize)
+        // args.PageIndex — zero-based current page number
+        orders = await OrderService.GetAsync(args.Skip, args.Top);
+    }
+}
+```
+
+`PagerEventArgs` properties:
+
+<ParamField path="Skip" type="int">
+  Number of items to skip. Equivalent to `CurrentPage * PageSize`.
+</ParamField>
+
+<ParamField path="Top" type="int">
+  Number of items to take. Equals `PageSize`.
+</ParamField>
+
+<ParamField path="PageIndex" type="int">
+  Zero-based index of the current page.
+</ParamField>
+
+## Page size selector
+
+Add a `PageSizeOptions` array to render a dropdown that lets users change how many items appear per page. Handle `PageSizeChanged` to react to the selection.
+
+```razor
+<RadzenPager Count="@totalCount"
+             PageSize="@pageSize"
+             PageSizeChanged="@OnPageSizeChanged"
+             PageSizeOptions="@(new int[] { 10, 25, 50, 100 })"
+             PageChanged="@LoadPage" />
+
+@code {
+    int pageSize = 25;
+    int totalCount = 500;
+
+    void OnPageSizeChanged(int size)
+    {
+        pageSize = size;
+    }
+
+    async Task LoadPage(PagerEventArgs args) { ... }
+}
+```
+
+## Paging summary
+
+Set `ShowPagingSummary="true"` to display a summary line such as **"Page 1 of 13 (248 items)"**. Customize the format string with `PagingSummaryFormat` (uses `{0}` for current page, `{1}` for total pages, `{2}` for total items).
+
+```razor
+<RadzenPager Count="248"
+             PageSize="20"
+             ShowPagingSummary="true"
+             PagingSummaryFormat="Showing page {0} of {1} ({2} total records)" />
+```
+
+For richer layouts, use `PagingSummaryTemplate` instead. The context is a `PagingInformation` object.
+
+```razor
+<RadzenPager Count="@totalCount" PageSize="20" ShowPagingSummary="true">
+    <PagingSummaryTemplate Context="info">
+        <span>Page <strong>@info.CurrentPage</strong> of <strong>@info.TotalPages</strong></span>
+    </PagingSummaryTemplate>
+</RadzenPager>
+```
+
+## Alignment
+
+Control the horizontal alignment of the pager controls with `HorizontalAlign`.
+
+| Value | Effect |
+|-------|--------|
+| `HorizontalAlign.Justify` (default) | Spreads controls across the full width |
+| `HorizontalAlign.Left` | Left-aligned |
+| `HorizontalAlign.Center` | Centered |
+| `HorizontalAlign.Right` | Right-aligned |
+
+```razor
+<RadzenPager Count="@totalCount" PageSize="20" HorizontalAlign="HorizontalAlign.Center" />
+```
+
+## Compact density
+
+Use `Density="Density.Compact"` to reduce button size and padding — useful in toolbars or tight layouts.
+
+```razor
+<RadzenPager Count="@totalCount" PageSize="20" Density="Density.Compact" />
+```
+
+## Reload button
+
+Set `AllowReload="true"` to show a reload button beside the page controls. Handle the `PageReload` event to refresh the current page's data.
+
+```razor
+<RadzenPager Count="@totalCount"
+             PageSize="20"
+             AllowReload="true"
+             PageReload="@ReloadCurrentPage"
+             PageChanged="@LoadPage" />
+
+@code {
+    async Task ReloadCurrentPage()
+    {
+        await LoadPage(new PagerEventArgs { Skip = pager.CurrentPage * 20, Top = 20 });
+    }
+}
+```
+
+## Always visible
+
+By default the pager hides itself when `Count <= PageSize` (no paging needed) or when there are no items. Set `AlwaysVisible="true"` to keep it visible regardless.
+
+```razor
+<RadzenPager Count="5" PageSize="20" AlwaysVisible="true" />
+```
+
+## Programmatic navigation
+
+Obtain a component reference and call navigation methods directly.
+
+```razor
+<RadzenPager @ref="@pager" Count="@totalCount" PageSize="20" PageChanged="@LoadPage" />
+
+<RadzenButton Text="Go to page 3" Click="@(() => pager.GoToPage(2))" />
+<RadzenButton Text="First page"   Click="@(() => pager.FirstPage())" />
+<RadzenButton Text="Last page"    Click="@(() => pager.LastPage())" />
+
+@code {
+    RadzenPager pager = default!;
+    int totalCount = 200;
+    async Task LoadPage(PagerEventArgs args) { ... }
+}
+```
+
+Available methods: `GoToPage(int page)`, `FirstPage()`, `PrevPage()`, `NextPage()`, `LastPage()`.
+
+## RadzenPager parameters
+
+<ParamField path="Count" type="int">
+  Total number of items across all pages.
+</ParamField>
+
+<ParamField path="PageSize" type="int" default="10">
+  Number of items shown per page.
+</ParamField>
+
+<ParamField path="PageNumbersCount" type="int" default="5">
+  Maximum number of numbered page buttons rendered at once.
+</ParamField>
+
+<ParamField path="PageChanged" type="EventCallback<PagerEventArgs>">
+  Fires whenever the current page changes, including after a page size change. Use `args.Skip` and `args.Top` to load data.
+</ParamField>
+
+<ParamField path="PageSizeOptions" type="IEnumerable<int>">
+  When provided, renders a dropdown selector with these page size choices.
+</ParamField>
+
+<ParamField path="PageSizeChanged" type="EventCallback<int>">
+  Fires when the user selects a different page size from the dropdown.
+</ParamField>
+
+<ParamField path="PageSizeText" type="string" default="items per page">
+  Label shown next to the page size dropdown.
+</ParamField>
+
+<ParamField path="ShowPagingSummary" type="bool" default="false">
+  Renders a summary showing the current page, total pages, and total items.
+</ParamField>
+
+<ParamField path="PagingSummaryFormat" type="string" default="Page {0} of {1} ({2} items)">
+  Format string for the paging summary. `{0}` = current page, `{1}` = total pages, `{2}` = total items.
+</ParamField>
+
+<ParamField path="PagingSummaryTemplate" type="RenderFragment<PagingInformation>">
+  Custom template for the paging summary. Takes precedence over `PagingSummaryFormat` when set.
+</ParamField>
+
+<ParamField path="HorizontalAlign" type="HorizontalAlign" default="Justify">
+  Horizontal alignment of the pager controls.
+</ParamField>
+
+<ParamField path="Density" type="Density" default="Default">
+  Visual density. Use `Density.Compact` for reduced button size and spacing.
+</ParamField>
+
+<ParamField path="AlwaysVisible" type="bool" default="false">
+  When `true`, renders the pager even when all items fit on a single page.
+</ParamField>
+
+<ParamField path="AllowReload" type="bool" default="false">
+  Shows a reload button for refreshing the current page.
+</ParamField>
+
+<ParamField path="PageReload" type="EventCallback">
+  Fires when the reload button is clicked.
+</ParamField>
+
+<ParamField path="FirstPageTitle" type="string" default="First page">
+  `title` attribute for the First page button.
+</ParamField>
+
+<ParamField path="PrevPageTitle" type="string" default="Previous page">
+  `title` attribute for the Previous page button.
+</ParamField>
+
+<ParamField path="NextPageTitle" type="string" default="Next page">
+  `title` attribute for the Next page button.
+</ParamField>
+
+<ParamField path="LastPageTitle" type="string" default="Last page">
+  `title` attribute for the Last page button.
+</ParamField>
+
+<ParamField path="PrevPageLabel" type="string">
+  Optional text label shown inside the Previous page button. When not set, only the icon is shown.
+</ParamField>
+
+<ParamField path="NextPageLabel" type="string">
+  Optional text label shown inside the Next page button. When not set, only the icon is shown.
+</ParamField>
+
+## Keyboard navigation
+
+| Key | Action |
+|-----|--------|
+| `Tab` | Focus the pager |
+| `Left Arrow` | Focus the previous page button |
+| `Right Arrow` | Focus the next page button |
+| `Enter` / `Space` | Navigate to the focused page |
